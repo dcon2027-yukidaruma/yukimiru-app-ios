@@ -125,8 +125,6 @@ final class DashboardViewController: UIViewController {
 
         let safeArea = view.safeAreaLayoutGuide
         let contentGuide = scroll.contentLayoutGuide
-        let width = content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor)
-        width.priority = .defaultHigh
         let scrollBottom = scroll.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor)
         scrollBottom.priority = .defaultHigh
         NSLayoutConstraint.activate([
@@ -138,12 +136,11 @@ final class DashboardViewController: UIViewController {
             scroll.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
             scroll.bottomAnchor.constraint(lessThanOrEqualTo: view.keyboardLayoutGuide.topAnchor),
             scrollBottom,
-            contentGuide.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
-            content.centerXAnchor.constraint(equalTo: contentGuide.centerXAnchor),
+            content.leadingAnchor.constraint(equalTo: contentGuide.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: contentGuide.trailingAnchor),
             content.topAnchor.constraint(equalTo: contentGuide.topAnchor),
             content.bottomAnchor.constraint(equalTo: contentGuide.bottomAnchor),
-            content.widthAnchor.constraint(lessThanOrEqualToConstant: 720),
-            width,
+            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
             roof.heightAnchor.constraint(equalToConstant: 300),
         ])
 
