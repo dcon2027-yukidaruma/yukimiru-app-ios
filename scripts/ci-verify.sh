@@ -23,7 +23,7 @@ if [[ "$suite" == e2e ]]; then
         -destination "platform=iOS Simulator,id=$simulator_id" -destination-timeout 120 \
         -configuration Debug -parallel-testing-enabled NO -enableCodeCoverage YES \
         -derivedDataPath "$PWD/.build/ci/derived-e2e" -resultBundlePath "$result" \
-        CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO test 2>&1 | tee "$run_dir/tests.log"
+        CODE_SIGN_IDENTITY=- ENABLE_DEBUG_DYLIB=NO test 2>&1 | tee "$run_dir/tests.log"
     xcrun xccov view --report --json "$result" > "$run_dir/coverage.json"
     xcrun xcresulttool get test-results summary --path "$result" > "$run_dir/test-results.json"
 else
