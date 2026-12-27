@@ -72,6 +72,19 @@ def create_phone(report, inventory, runtimes):
     raise RuntimeError("Unable to create a compatible iPhone simulator; inspect the simulator diagnostics")
 
 
+def boot_simulator(report, identifier):
+    boot_log = report / "simulator-boot.log"
+    print(f"Waiting for iPhone simulator {identifier} to boot.", file=sys.stderr, flush=True)
+    try:
+        with boot_log.open("w", encoding="utf-8") as output:
+            subprocess.run(
+                ["xcrun", "simctl", "bootstatus", identifier, "-b"],
+                stdout=output, stderr=subprocess.STDOUT, check=True, timeout=240,
+            )
+    finally:
+        sys.stderr.write(boot_log.read_text(encoding="utf-8", errors="replace"))
+
+
 def select_simulator(report):
     run_logged(
         report, "xcode-destinations.log",
@@ -94,11 +107,13 @@ def select_simulator(report):
         raise RuntimeError("No compatible iOS simulator runtime is installed")
 
     identifier = existing_phone(inventory, runtimes) or create_phone(report, inventory, runtimes)
-    return str(UUID(identifier)).upper()
+    identifier = str(UUID(identifier)).upper()
+    boot_simulator(report, identifier)
+    return identifier
 
 
 if __name__ == "__main__":
     try:
         print(select_simulator(Path(sys.argv[1])))
-    except (OSError, KeyError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+    except (OSError, KeyError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         sys.exit(f"iPhone simulator setup failed: {error}")
