@@ -2,38 +2,40 @@ import XCTest
 
 @MainActor
 final class YukimiruUITests: XCTestCase {
-    func testFirstLaunchGuideCanBeCompletedAndReopened() {
+    func testFirstLaunchWelcomeAppearsOnlyOnce() {
         let app = launch()
-        let next = app.buttons["次へ"]
-        XCTAssertTrue(next.waitForExistence(timeout: 8))
-        XCTAssertTrue(text(startingWith: "屋根雪の3D表示や最新の計測値", in: app).exists)
-
-        next.tap()
-        XCTAssertTrue(text(startingWith: "項目や期間を選んで", in: app).waitForExistence(timeout: 5))
-        next.tap()
-        XCTAssertTrue(text(startingWith: "積雪深を推定するため", in: app).waitForExistence(timeout: 5))
-        app.buttons["完了"].tap()
+        let continueButton = app.buttons["welcome.continue"]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 8))
+        XCTAssertEqual(continueButton.label, "続ける")
+        XCTAssertTrue(app.staticTexts["ユキミルへようこそ"].exists)
+        capture("First launch welcome")
+        continueButton.tap()
+        XCTAssertTrue(app.staticTexts["屋根雪のようす"].waitForExistence(timeout: 5))
 
         app.terminate()
         app.launch()
-        let help = app.buttons["使い方"]
-        XCTAssertTrue(help.waitForExistence(timeout: 8))
-        XCTAssertFalse(next.exists)
-        help.tap()
-        XCTAssertTrue(next.waitForExistence(timeout: 5))
-        app.buttons["閉じる"].tap()
-        XCTAssertTrue(app.staticTexts["屋根雪のようす"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["屋根雪のようす"].waitForExistence(timeout: 8))
+        XCTAssertFalse(continueButton.exists)
+        XCTAssertFalse(app.buttons["使い方"].exists)
+        XCTAssertFalse(app.navigationBars.firstMatch.isHittable)
     }
 
     func testSampleForecastAndAttributionOpenOnSettingsTab() {
         let app = launchAndDismissGuide()
         let measured = app.buttons["実測"]
         XCTAssertTrue(measured.isSelected)
-        XCTAssertTrue(text(startingWith: "気温、-5.4", in: app).waitForExistence(timeout: 8))
+        XCTAssertTrue(weather("気温、-5.4度、湿度、75パーセント", in: app).waitForExistence(timeout: 8))
         app.buttons["デモ・再生"].tap()
         let roof = app.descendants(matching: .any)["roof.scene"].firstMatch
         XCTAssertTrue(roof.waitForExistence(timeout: 8))
         XCTAssertEqual(roof.value as? String, "積雪深 48 センチメートル")
+        for control in ["zoomIn", "zoomOut", "reset", "rotate"] {
+            XCTAssertFalse(app.buttons["roof.camera.\(control)"].exists)
+        }
+        let sampleWeather = app.staticTexts["overview.weather"]
+        let snowDepth = text(startingWith: "積雪深、", in: app)
+        XCTAssertTrue(sampleWeather.exists && snowDepth.exists)
+        XCTAssertLessThan(sampleWeather.frame.midX, snowDepth.frame.midX)
         capture("Overview on iPhone")
 
         let overview = app.scrollViews["overview.scroll"]
@@ -121,9 +123,9 @@ final class YukimiruUITests: XCTestCase {
         tapMenuItem("再生データ", in: app)
         app.tabBars.buttons["概要"].tap()
         XCTAssertEqual(app.buttons["表示データ"].value as? String, "再生データ")
-        XCTAssertTrue(text(startingWith: "気温、-3.2", in: app).waitForExistence(timeout: 8))
+        XCTAssertTrue(weather("気温、-3.2度、湿度、75パーセント", in: app).waitForExistence(timeout: 8))
         app.buttons["実測"].tap()
-        XCTAssertTrue(text(startingWith: "気温、-5.4", in: app).waitForExistence(timeout: 8))
+        XCTAssertTrue(weather("気温、-5.4度、湿度、75パーセント", in: app).waitForExistence(timeout: 8))
     }
 
     func testSettingsSaveAndRestoreMeasuredReferenceDistance() {
@@ -175,15 +177,20 @@ final class YukimiruUITests: XCTestCase {
 
     private func launchAndDismissGuide() -> XCUIApplication {
         let app = launch()
-        let close = app.buttons["閉じる"]
-        XCTAssertTrue(close.waitForExistence(timeout: 8))
-        close.tap()
+        let continueButton = app.buttons["welcome.continue"]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 8))
+        continueButton.tap()
         XCTAssertTrue(app.buttons["実測"].waitForExistence(timeout: 5))
         return app
     }
 
     private func text(startingWith prefix: String, in app: XCUIApplication) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    private func weather(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(identifier: "overview.weather")
+            .matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
     private func tapMenuItem(_ title: String, in app: XCUIApplication) {

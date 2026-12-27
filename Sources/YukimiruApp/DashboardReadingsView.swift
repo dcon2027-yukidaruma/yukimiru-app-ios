@@ -1,42 +1,6 @@
 import UIKit
 
 @MainActor
-final class DashboardHighlightsView: UIStackView {
-    private let readings = UIStackView()
-    private let previousLabel = DashboardContent.label("前回の計測値です。", style: .caption2, color: AppTheme.secondaryText)
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        axis = .vertical
-        spacing = 10
-        readings.distribution = .fillEqually
-        readings.spacing = 10
-        addArrangedSubview(DashboardContent.rule())
-        addArrangedSubview(readings)
-        addArrangedSubview(previousLabel)
-        addArrangedSubview(DashboardContent.rule())
-    }
-
-    required init(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    func update(dashboard: Dashboard?, sample: Bool, showingPreviousReading: Bool) {
-        DashboardContent.clear(readings)
-        readings.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
-        previousLabel.isHidden = !showingPreviousReading
-        for metric in SensorCatalog.highlights {
-            let state = dashboard.map { SensorCatalog.sensorState($0, sensorID: metric.sensorID, demo: sample) }
-            let value = state?.showsValue == true ? metric.value(in: dashboard?.latest) : nil
-            readings.addArrangedSubview(
-                DashboardContent.measurement(
-                    metric.label, value: metric.formatted(value), unit: value == nil ? nil : metric.unit, prominent: true
-                ))
-        }
-    }
-}
-
-@MainActor
 final class DashboardSensorReadingsView: UIStackView {
     private let title = DashboardContent.heading("現在の計測値", style: .title3)
     private let empty = DashboardContent.label(
@@ -200,6 +164,28 @@ enum DashboardContent {
         view.layer.cornerRadius = 5
         view.layer.masksToBounds = true
         return view
+    }
+
+    static func weather(dashboard: Dashboard?, demo: Bool, stacked: Bool) -> UILabel {
+        let sensorID = "am2302"
+        let state = SensorCatalog.sensorState(dashboard, sensorID: sensorID, demo: demo)
+        let readings = SensorCatalog.highlights.filter { $0.sensorID == sensorID }.map { metric in
+            let value = state.showsValue ? metric.value(in: dashboard?.latest) : nil
+            let number = metric.formatted(value)
+            let spokenUnit = metric.unit == "℃" ? "度" : "パーセント"
+            return (
+                visual: value == nil ? number : number + metric.unit,
+                spoken: "\(metric.label)、\(value == nil ? "未取得" : number + spokenUnit)"
+            )
+        }
+
+        let weather = label(readings.map(\.visual).joined(separator: " / "), style: .subheadline)
+        weather.font = .monospacedDigitSystemFont(ofSize: weather.font.pointSize, weight: .semibold)
+        weather.numberOfLines = stacked ? 0 : 1
+        if !stacked { weather.setContentCompressionResistancePriority(.required, for: .horizontal) }
+        weather.accessibilityIdentifier = "overview.weather"
+        weather.accessibilityLabel = readings.map(\.spoken).joined(separator: "、")
+        return weather
     }
 
     static func measurement(_ title: String, value: String, unit: String?, prominent: Bool = false) -> UIView {

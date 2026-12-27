@@ -1,137 +1,168 @@
 import UIKit
 
 final class TutorialViewController: UIViewController {
-    private struct Step {
+    private struct Feature {
         let title: String
         let icon: String
-        let description: String
+        let detail: String
     }
 
-    private static let steps: [Step] = [
+    private static let features: [Feature] = [
         .init(
-            title: "概要",
+            title: "屋根のようす",
             icon: "NavigationOverview",
-            description: "屋根雪の3D表示や最新の計測値、降雪・除雪の見通しを確認できます。上部のタブで実測とデモ・再生を切り替えられます。"
+            detail: "屋根をドラッグで回転、ピンチで拡大・縮小できます。実測とデモ・再生は上部のタブで切り替えられます。"
         ),
         .init(
-            title: "履歴",
+            title: "計測の履歴",
             icon: "NavigationHistory",
-            description: "項目や期間を選んで、過去の計測値の推移をグラフや一覧で確認できます。"
+            detail: "項目や期間を選ぶと、気温などの推移をグラフと一覧で確認できます。"
         ),
         .init(
             title: "設定",
             icon: "NavigationSettings",
-            description: "積雪深を推定するための、雪がないときの基準距離を設定できます。荷重センサーの校正やデータの出典も確認できます。"
+            detail: "雪がないときの基準距離を設定すると、屋根の積雪深を推定できます。"
         ),
     ]
 
-    private let heading = UILabel()
-    private let descriptionLabel = UILabel()
-    private let icon = UIImageView()
-    private let progress = UIPageControl()
-    private let nextButton = UIButton(type: .system)
-    private var index = 0
+    private let onContinue: () -> Void
+
+    init(onContinue: @escaping () -> Void) {
+        self.onContinue = onContinue
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = AppTheme.surface
+        view.accessibilityViewIsModal = true
 
-        icon.tintColor = AppTheme.brandAccent
-        icon.contentMode = .center
-        icon.isAccessibilityElement = false
-        NSLayoutConstraint.activate([
-            icon.widthAnchor.constraint(equalToConstant: 44),
-            icon.heightAnchor.constraint(equalToConstant: 44),
-        ])
+        let heading = label("ユキミルへようこそ", style: .largeTitle)
+        if let bold = heading.font.fontDescriptor.withSymbolicTraits(.traitBold) {
+            heading.font = UIFont(descriptor: bold, size: 0)
+        }
+        heading.textAlignment = .center
+        heading.accessibilityTraits.insert(.header)
 
-        heading.font = .preferredFont(forTextStyle: .title2)
-        heading.textColor = AppTheme.label
-        heading.accessibilityTraits = .header
-        heading.adjustsFontForContentSizeCategory = true
-        heading.numberOfLines = 0
+        let subtitle = label("屋根の積雪と、降雪・除雪の見通しを確認できます。", style: .body, color: AppTheme.secondaryText)
+        subtitle.textAlignment = .center
 
-        let header = UIStackView(arrangedSubviews: [icon, heading])
-        header.alignment = .center
-        header.spacing = 8
+        let brand = mark("BrandSnowflake", size: 48, padding: 18)
+        let introduction = UIStackView(arrangedSubviews: [brand, heading, subtitle])
+        introduction.axis = .vertical
+        introduction.alignment = .center
+        introduction.spacing = 12
+        introduction.setCustomSpacing(18, after: brand)
+        heading.widthAnchor.constraint(lessThanOrEqualTo: introduction.widthAnchor).isActive = true
+        subtitle.widthAnchor.constraint(lessThanOrEqualTo: introduction.widthAnchor).isActive = true
 
-        descriptionLabel.font = .preferredFont(forTextStyle: .body)
-        descriptionLabel.textColor = AppTheme.secondaryText
-        descriptionLabel.adjustsFontForContentSizeCategory = true
-        descriptionLabel.numberOfLines = 0
+        let features = UIStackView(arrangedSubviews: Self.features.map(featureRow))
+        features.axis = .vertical
+        features.spacing = 18
+        features.isLayoutMarginsRelativeArrangement = true
+        features.directionalLayoutMargins = .init(top: 18, leading: 14, bottom: 18, trailing: 14)
+        features.backgroundColor = AppTheme.groupedBackground
+        features.layer.cornerRadius = 20
+        features.layer.cornerCurve = .continuous
 
-        progress.numberOfPages = Self.steps.count
-        progress.currentPageIndicatorTintColor = AppTheme.accent
-        progress.pageIndicatorTintColor = AppTheme.border
-        progress.accessibilityLabel = "使い方のページ"
-        progress.addAction(
-            UIAction { [weak self] _ in
-                guard let self else { return }
-                index = progress.currentPage
-                updateStep()
-            }, for: .valueChanged)
+        let content = UIStackView(arrangedSubviews: [introduction, features])
+        content.axis = .vertical
+        content.spacing = 24
 
-        progress.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-        let pagination = UIStackView(arrangedSubviews: [progress])
-        pagination.axis = .vertical
-        pagination.alignment = .center
-
-        var nextConfiguration = UIButton.Configuration.filled()
-        nextConfiguration.baseBackgroundColor = AppTheme.accent
-        nextConfiguration.baseForegroundColor = AppTheme.surface
-        nextButton.configuration = nextConfiguration
-        nextButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-        nextButton.addAction(UIAction { [weak self] _ in self?.advance() }, for: .touchUpInside)
-
-        let close = UIButton(type: .system)
-        close.configuration = .plain()
-        close.configuration?.title = "閉じる"
-        close.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-        close.addAction(UIAction { [weak self] _ in self?.dismiss(animated: true) }, for: .touchUpInside)
-
-        let actions = UIStackView(arrangedSubviews: [close, nextButton])
-        actions.distribution = .fillEqually
-        actions.spacing = 12
-
-        let elements = UIStackView(arrangedSubviews: [header, descriptionLabel, pagination, actions])
-        elements.axis = .vertical
-        elements.spacing = 12
+        var configuration = UIButton.Configuration.filled()
+        configuration.title = "続ける"
+        configuration.titleLineBreakMode = .byWordWrapping
+        configuration.baseBackgroundColor = AppTheme.accent
+        configuration.baseForegroundColor = AppTheme.accentForeground
+        configuration.cornerStyle = .large
+        configuration.contentInsets = .init(top: 12, leading: 20, bottom: 12, trailing: 20)
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = UIFont.preferredFont(forTextStyle: .headline)
+            return attributes
+        }
+        let button = UIButton(configuration: configuration)
+        button.accessibilityIdentifier = "welcome.continue"
+        button.titleLabel?.adjustsFontForContentSizeCategory = true
+        button.addAction(UIAction { [weak self] _ in self?.onContinue() }, for: .touchUpInside)
 
         let scroll = UIScrollView()
         scroll.translatesAutoresizingMaskIntoConstraints = false
-        elements.translatesAutoresizingMaskIntoConstraints = false
+        content.translatesAutoresizingMaskIntoConstraints = false
+        button.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scroll)
-        scroll.addSubview(elements)
-        let safeArea = view.safeAreaLayoutGuide
+        scroll.addSubview(content)
+        view.addSubview(button)
+
+        let safe = view.safeAreaLayoutGuide
+        let contentWidth = content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -48)
+        contentWidth.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            scroll.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: safeArea.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor),
-            elements.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 24),
-            elements.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -24),
-            elements.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 18),
-            elements.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -16),
-            elements.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -48),
+            scroll.topAnchor.constraint(equalTo: safe.topAnchor),
+            scroll.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: button.topAnchor, constant: -8),
+            scroll.contentLayoutGuide.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
+            content.centerXAnchor.constraint(equalTo: scroll.contentLayoutGuide.centerXAnchor),
+            content.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 28),
+            content.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
+            content.widthAnchor.constraint(lessThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor, constant: -48),
+            content.widthAnchor.constraint(lessThanOrEqualToConstant: 480),
+            contentWidth,
+            button.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            button.widthAnchor.constraint(equalTo: content.widthAnchor),
+            button.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -16),
+            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 54),
         ])
-        updateStep()
     }
 
-    private func advance() {
-        guard index + 1 < Self.steps.count else {
-            dismiss(animated: true)
-            return
-        }
-        index += 1
-        updateStep()
-        UIAccessibility.post(notification: .layoutChanged, argument: heading)
+    private func featureRow(_ feature: Feature) -> UIView {
+        let title = label(feature.title, style: .headline)
+        title.accessibilityTraits.insert(.header)
+        let text = UIStackView(arrangedSubviews: [title, label(feature.detail, style: .subheadline, color: AppTheme.secondaryText)])
+        text.axis = .vertical
+        text.spacing = 4
+
+        let row = UIStackView(arrangedSubviews: [mark(feature.icon, size: 21, padding: 9), text])
+        row.alignment = .top
+        row.spacing = 12
+        return row
     }
 
-    private func updateStep() {
-        let step = Self.steps[index]
-        icon.image = UIImage(named: step.icon)
-        heading.text = step.title
-        descriptionLabel.text = step.description
-        progress.currentPage = index
-        nextButton.configuration?.title = index + 1 == Self.steps.count ? "完了" : "次へ"
+    private func label(_ text: String, style: UIFont.TextStyle, color: UIColor = AppTheme.label) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = .preferredFont(forTextStyle: style)
+        label.textColor = color
+        label.adjustsFontForContentSizeCategory = true
+        label.numberOfLines = 0
+        return label
+    }
+
+    private func mark(_ name: String, size: CGFloat, padding: CGFloat) -> UIView {
+        let background = UIView()
+        background.backgroundColor = AppTheme.brandAccent.withAlphaComponent(0.12)
+        background.layer.cornerRadius = padding + 4
+        background.layer.cornerCurve = .continuous
+        background.isAccessibilityElement = false
+
+        let image = UIImageView(image: UIImage(named: name))
+        image.tintColor = AppTheme.brandAccent
+        image.contentMode = .scaleAspectFit
+        image.translatesAutoresizingMaskIntoConstraints = false
+        image.isAccessibilityElement = false
+        background.addSubview(image)
+        NSLayoutConstraint.activate([
+            background.widthAnchor.constraint(equalToConstant: size + 2 * padding),
+            background.heightAnchor.constraint(equalTo: background.widthAnchor),
+            image.centerXAnchor.constraint(equalTo: background.centerXAnchor),
+            image.centerYAnchor.constraint(equalTo: background.centerYAnchor),
+            image.widthAnchor.constraint(equalToConstant: size),
+            image.heightAnchor.constraint(equalTo: image.widthAnchor),
+        ])
+        return background
     }
 }

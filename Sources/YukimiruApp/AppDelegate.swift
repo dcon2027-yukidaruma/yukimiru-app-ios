@@ -24,7 +24,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 }
 
-final class YukimiruTabBarController: UITabBarController {
+final class YukimiruTabBarController: UITabBarController, UINavigationControllerDelegate {
     private enum Tab: Int {
         case overview, history, settings
     }
@@ -57,9 +57,9 @@ final class YukimiruTabBarController: UITabBarController {
         tabBar.tintColor = AppTheme.brandAccent
 
         viewControllers = [
-            navigation(for: dashboard, label: "概要", icon: "NavigationOverview", selectedIcon: "NavigationOverviewSelected"),
-            navigation(for: history, label: "履歴", icon: "NavigationHistory", selectedIcon: "NavigationHistorySelected"),
-            navigation(for: settings, label: "設定", icon: "NavigationSettings", selectedIcon: "NavigationSettingsSelected"),
+            navigation(for: dashboard, label: "概要", icon: "NavigationOverview"),
+            navigation(for: history, label: "履歴", icon: "NavigationHistory"),
+            navigation(for: settings, label: "設定", icon: "NavigationSettings"),
         ]
         dashboard.onSourceChanged = { [weak self] source, mode in self?.setSource(source, demoMode: mode) }
         history.onSourceChanged = { [weak self] source, mode in self?.setSource(source, demoMode: mode) }
@@ -72,9 +72,26 @@ final class YukimiruTabBarController: UITabBarController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        guard !preferences.bool(forKey: Self.tourPreference) else { return }
-        preferences.set(true, forKey: Self.tourPreference)
-        showTour()
+        guard !preferences.bool(forKey: Self.tourPreference), presentedViewController == nil else { return }
+
+        let tour = TutorialViewController { [weak self] in
+            guard let self, !preferences.bool(forKey: Self.tourPreference) else { return }
+            preferences.set(true, forKey: Self.tourPreference)
+            dismiss(animated: true)
+        }
+        tour.modalPresentationStyle = .pageSheet
+        tour.isModalInPresentation = true
+        tour.sheetPresentationController?.detents = [.large()]
+        present(tour, animated: true)
+    }
+
+    func navigationController(
+        _ navigationController: UINavigationController,
+        willShow viewController: UIViewController,
+        animated: Bool
+    ) {
+        let isRoot = navigationController.viewControllers.first === viewController
+        navigationController.setNavigationBarHidden(isRoot, animated: animated)
     }
 
     private func setSource(_ source: ReadingSource, demoMode: DemoMode) {
@@ -85,55 +102,17 @@ final class YukimiruTabBarController: UITabBarController {
     private func navigation(
         for controller: UIViewController,
         label: String,
-        icon: String,
-        selectedIcon: String
+        icon: String
     ) -> UINavigationController {
-        controller.navigationItem.titleView = brandView()
-        controller.navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: "使い方",
-            image: nil,
-            primaryAction: UIAction { [weak self] _ in self?.showTour() }
-        )
-
         let navigation = UINavigationController(rootViewController: controller)
-        navigation.tabBarItem = UITabBarItem(
-            title: label,
-            image: UIImage(named: icon),
-            selectedImage: UIImage(named: selectedIcon)
-        )
+        navigation.delegate = self
+        navigation.setNavigationBarHidden(true, animated: false)
+        navigation.tabBarItem = UITabBarItem(title: label, image: UIImage(named: icon), selectedImage: nil)
         let appearance = UINavigationBarAppearance()
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = AppTheme.surface
         navigation.navigationBar.standardAppearance = appearance
         navigation.navigationBar.scrollEdgeAppearance = appearance
         return navigation
-    }
-
-    private func brandView() -> UIView {
-        let icon = UIImageView(image: UIImage(named: "BrandSnowflake"))
-        icon.contentMode = .scaleAspectFit
-        icon.tintColor = AppTheme.brandAccent
-
-        let name = UILabel()
-        name.text = "ユキミル"
-        name.textColor = AppTheme.brandText
-        name.font = .preferredFont(forTextStyle: .headline)
-        name.adjustsFontForContentSizeCategory = true
-
-        let brand = UIStackView(arrangedSubviews: [icon, name])
-        brand.alignment = .center
-        brand.spacing = 6
-        brand.isAccessibilityElement = true
-        brand.accessibilityLabel = "ユキミル"
-        brand.accessibilityTraits = .header
-        return brand
-    }
-
-    private func showTour() {
-        guard presentedViewController == nil else { return }
-        let tour = TutorialViewController()
-        tour.sheetPresentationController?.detents = [.medium(), .large()]
-        tour.sheetPresentationController?.prefersGrabberVisible = true
-        present(tour, animated: true)
     }
 }

@@ -25,9 +25,9 @@ final class DashboardViewController: UIViewController {
     private let failureBanner = UIStackView()
     private let roof = RoofSceneView(frame: .zero)
     private let roofFacts = UIStackView()
+    private let previousReading = DashboardContent.label("前回の計測値です。", style: .caption2, color: AppTheme.secondaryText)
     private let roofDetails = DashboardContent.label("", style: .footnote, color: AppTheme.secondaryText)
     private let recommendationCaveat = DashboardContent.label("", style: .footnote, color: AppTheme.secondaryText)
-    private let highlights = DashboardHighlightsView()
     private let outlook = SnowOutlookView()
     private let recommendation = SnowRemovalRecommendationView()
     private let sensorReadings = DashboardSensorReadingsView()
@@ -152,13 +152,12 @@ final class DashboardViewController: UIViewController {
         content.addArrangedSubview(header)
         setUpStatus()
         content.addArrangedSubview(roof)
-        roofFacts.distribution = .fillEqually
         roofFacts.spacing = 12
-        content.addArrangedSubview(roofFacts)
-        content.addArrangedSubview(roofDetails)
-        content.addArrangedSubview(recommendationCaveat)
-        content.addArrangedSubview(highlights)
-        content.setCustomSpacing(26, after: highlights)
+        let roofSummary = UIStackView(arrangedSubviews: [roofFacts, previousReading, roofDetails, recommendationCaveat])
+        roofSummary.axis = .vertical
+        roofSummary.spacing = 12
+        content.addArrangedSubview(roofSummary)
+        content.setCustomSpacing(26, after: roofSummary)
         content.addArrangedSubview(outlook)
         content.setCustomSpacing(26, after: outlook)
         content.addArrangedSubview(recommendation)
@@ -448,10 +447,9 @@ final class DashboardViewController: UIViewController {
 
         let previous = dashboard?.latest != nil && (isStale || dashboardFailed)
         renderRoof(loading: loading, outdated: isStale || dashboardFailed)
-        highlights.isHidden = dashboard == nil && dashboardFailed
-        sensorReadings.isHidden = highlights.isHidden
-        if !highlights.isHidden {
-            highlights.update(dashboard: dashboard, sample: isSample, showingPreviousReading: previous)
+        previousReading.isHidden = !previous
+        sensorReadings.isHidden = dashboard == nil && dashboardFailed
+        if !sensorReadings.isHidden {
             sensorReadings.update(
                 dashboard: dashboard, source: source, sample: isSample, showingPreviousReading: previous, calibration: calibration)
         }
@@ -482,7 +480,12 @@ final class DashboardViewController: UIViewController {
         removalFact.accessibilityTraits = .staticText
 
         DashboardContent.clear(roofFacts)
-        roofFacts.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
+        let stacked = traitCollection.preferredContentSizeCategory >= .extraExtraLarge
+        roofFacts.axis = stacked ? .vertical : .horizontal
+        roofFacts.alignment = stacked ? .fill : .center
+        if dashboard != nil || !dashboardFailed {
+            roofFacts.addArrangedSubview(DashboardContent.weather(dashboard: dashboard, demo: isSample, stacked: stacked))
+        }
         roofFacts.addArrangedSubview(
             DashboardContent.measurement(
                 "積雪深", value: loading ? "―" : strings.label, unit: depth.depthCm == nil ? nil : "cm", prominent: true))

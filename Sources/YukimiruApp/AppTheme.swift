@@ -3,7 +3,6 @@ import UIKit
 enum AppTheme {
     // Yukimiru Web uses Spindle primary-green-80/20 for the brand mark.
     static let brandAccent = adaptive(light: 0x237b31, dark: 0xa1d5a7)
-    static let brandText = adaptive(light: 0x08121a, dark: 0xffffff)
     static let accent = adaptive(light: 0x087348, dark: 0x80ddb0)
     static let accentForeground = adaptive(light: 0xffffff, dark: 0x000000)
     static let surface = adaptive(light: 0xffffff, dark: 0x191b1a)

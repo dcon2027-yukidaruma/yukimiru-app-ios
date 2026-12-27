@@ -38,15 +38,6 @@ final class RoofSceneView: UIView {
             }
         }
 
-        var icon: String {
-            switch self {
-            case .left: "arrow.left"
-            case .right: "arrow.right"
-            case .up: "arrow.up"
-            case .down: "arrow.down"
-            }
-        }
-
         func rotate(_ orbit: inout Orbit) {
             switch self {
             case .left: orbit.rotate(horizontal: -.pi / 10)
@@ -62,7 +53,6 @@ final class RoofSceneView: UIView {
     private let sceneView = MTLCreateSystemDefaultDevice().map { _ in SCNView(frame: .zero) }
     private let snow = SCNNode()
     private let camera = SCNNode()
-    private let toolbar = UIStackView()
     private var orbit = Orbit()
     private var snowDepth: Double?
 
@@ -138,6 +128,16 @@ final class RoofSceneView: UIView {
         sceneView.accessibilityLabel = "屋根雪の3Dモデル"
         sceneView.accessibilityValue = "積雪深は未表示"
         sceneView.accessibilityIdentifier = "roof.scene"
+        sceneView.accessibilityHint = "アクションで視点を操作できます。"
+        sceneView.accessibilityCustomActions =
+            [
+                cameraAction("拡大") { $0.zoom(by: 0.86) },
+                cameraAction("縮小") { $0.zoom(by: 1 / 0.86) },
+                cameraAction("視点を戻す") { $0 = Orbit() },
+            ]
+            + Direction.allCases.map { direction in
+                cameraAction(direction.title, change: direction.rotate)
+            }
         addSubview(sceneView)
         NSLayoutConstraint.activate([
             sceneView.topAnchor.constraint(equalTo: topAnchor),
@@ -173,7 +173,6 @@ final class RoofSceneView: UIView {
         pan.maximumNumberOfTouches = 1
         sceneView.addGestureRecognizer(pan)
         sceneView.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(zoomModel(_:))))
-        setUpToolbar()
     }
 
     private func light(
@@ -198,72 +197,13 @@ final class RoofSceneView: UIView {
         return node
     }
 
-    private func setUpToolbar() {
-        toolbar.translatesAutoresizingMaskIntoConstraints = false
-        toolbar.isLayoutMarginsRelativeArrangement = true
-        toolbar.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 2, leading: 2, bottom: 2, trailing: 2)
-        toolbar.layer.cornerRadius = 6
-        toolbar.layer.borderWidth = 1
-        toolbar.backgroundColor = .secondarySystemGroupedBackground
-        addSubview(toolbar)
-        NSLayoutConstraint.activate([
-            toolbar.centerXAnchor.constraint(equalTo: centerXAnchor),
-            toolbar.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
-            toolbar.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 8),
-            toolbar.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8),
-        ])
-
-        let closer = cameraButton(icon: "plus", label: "拡大", identifier: "roof.camera.zoomIn") { $0.orbit.zoom(by: 0.86) }
-        let farther = cameraButton(icon: "minus", label: "縮小", identifier: "roof.camera.zoomOut") { $0.orbit.zoom(by: 1 / 0.86) }
-        let reset = cameraButton(icon: "arrow.counterclockwise", label: "視点を戻す", identifier: "roof.camera.reset") {
-            $0.orbit = Orbit()
+    private func cameraAction(_ title: String, change: @escaping (inout Orbit) -> Void) -> UIAccessibilityCustomAction {
+        UIAccessibilityCustomAction(name: title) { [weak self] _ in
+            guard let self else { return false }
+            change(&orbit)
+            setCameraPosition()
+            return true
         }
-        let view = cameraButton(icon: "chevron.down", label: "視点", identifier: "roof.camera.rotate")
-        if var style = view.configuration {
-            // Keep the button compact while following Dynamic Type through the configuration font.
-            style.title = "視点"
-            style.imagePlacement = .trailing
-            style.indicator = .none
-            style.imagePadding = 4
-            style.preferredSymbolConfigurationForImage = .init(textStyle: .caption2)
-            view.configuration = style
-        }
-        view.menu = UIMenu(
-            title: "視点の回転",
-            children: Direction.allCases.map { direction in
-                UIAction(title: direction.title, image: UIImage(systemName: direction.icon)) { [weak self] _ in
-                    guard let self else { return }
-                    direction.rotate(&orbit)
-                    setCameraPosition()
-                }
-            })
-        view.showsMenuAsPrimaryAction = true
-        [closer, farther, reset, view].forEach(toolbar.addArrangedSubview)
-        updateAppearance()
-    }
-
-    private func cameraButton(
-        icon: String, label: String, identifier: String,
-        action: ((RoofSceneView) -> Void)? = nil
-    ) -> UIButton {
-        var style = UIButton.Configuration.plain()
-        style.image = UIImage(systemName: icon)
-        style.baseForegroundColor = .label
-        style.contentInsets = NSDirectionalEdgeInsets(top: 7, leading: 8, bottom: 7, trailing: 8)
-        let button = UIButton(configuration: style)
-        button.accessibilityLabel = label
-        button.accessibilityIdentifier = identifier
-        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-        button.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-        if let action {
-            button.addAction(
-                UIAction { [weak self] _ in
-                    guard let self else { return }
-                    action(self)
-                    setCameraPosition()
-                }, for: .primaryActionTriggered)
-        }
-        return button
     }
 
     private func updateAppearance() {
@@ -280,7 +220,6 @@ final class RoofSceneView: UIView {
             ]
         (layer as? CAGradientLayer)?.colors = colors
         layer.borderColor = UIColor.separator.resolvedColor(with: traitCollection).cgColor
-        toolbar.layer.borderColor = layer.borderColor
     }
 
     private func setCameraPosition() {
