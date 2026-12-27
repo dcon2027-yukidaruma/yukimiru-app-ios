@@ -79,10 +79,11 @@ def boot_simulator(report, identifier):
         with boot_log.open("w", encoding="utf-8") as output:
             subprocess.run(
                 ["xcrun", "simctl", "bootstatus", identifier, "-b"],
-                stdout=output, stderr=subprocess.STDOUT, check=True, timeout=240,
+                stdout=output, stderr=subprocess.STDOUT, check=True, timeout=600,
             )
     finally:
-        sys.stderr.write(boot_log.read_text(encoding="utf-8", errors="replace"))
+        lines = boot_log.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+        sys.stderr.writelines(lines[-24:])
 
 
 def select_simulator(report):
