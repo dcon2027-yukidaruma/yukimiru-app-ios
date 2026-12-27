@@ -191,8 +191,6 @@ final class HistoryViewController: UIViewController {
         view.addSubview(sourcePicker)
         view.addSubview(scroll)
         scroll.addSubview(content)
-        let preferredContentWidth = content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor)
-        preferredContentWidth.priority = .defaultHigh
         NSLayoutConstraint.activate([
             sourcePicker.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             sourcePicker.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -201,15 +199,11 @@ final class HistoryViewController: UIViewController {
             scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            scroll.contentLayoutGuide.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
             content.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
             content.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
-            content.leadingAnchor.constraint(greaterThanOrEqualTo: scroll.contentLayoutGuide.leadingAnchor),
-            content.trailingAnchor.constraint(lessThanOrEqualTo: scroll.contentLayoutGuide.trailingAnchor),
-            content.widthAnchor.constraint(lessThanOrEqualToConstant: 780),
-            content.widthAnchor.constraint(lessThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor),
-            content.centerXAnchor.constraint(equalTo: scroll.frameLayoutGuide.centerXAnchor),
-            preferredContentWidth,
+            content.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
+            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
         ])
 
         let heading = HistoryUI.heading("計測の履歴", style: .title2)
