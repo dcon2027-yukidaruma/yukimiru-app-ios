@@ -58,6 +58,9 @@ final class YukimiruUITests: XCTestCase {
     }
 
     func testHistoryFiltersAndPagesKeepSampleSourceAcrossTabs() {
+        let appearance = XCUIDevice.shared.appearance
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = appearance }
         let app = launchAndDismissGuide()
         app.buttons["デモ・再生"].tap()
         app.tabBars.buttons["履歴"].tap()
@@ -105,11 +108,14 @@ final class YukimiruUITests: XCTestCase {
         reveal(filter, in: history, towardTop: true)
         XCTAssertEqual(filter.value as? String, "すべて")
         XCTAssertLessThanOrEqual(filter.frame.height, 45, "The default status should fit on a single line")
+        capture("History status - all")
         filter.tap()
         tapMenuItem("取得エラー", in: app)
         XCTAssertTrue(app.staticTexts["該当する記録がありません。"].waitForExistence(timeout: 8))
         XCTAssertEqual(filter.value as? String, "取得エラー")
         XCTAssertLessThanOrEqual(filter.frame.height, 45, "The longer status should fit on a single line")
+        reveal(filter, in: history, towardTop: true)
+        capture("History status - read error")
 
         mode.tap()
         tapMenuItem("再生データ", in: app)
@@ -121,6 +127,9 @@ final class YukimiruUITests: XCTestCase {
     }
 
     func testSettingsSaveAndRestoreMeasuredReferenceDistance() {
+        let appearance = XCUIDevice.shared.appearance
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = appearance }
         let app = launchAndDismissGuide()
         app.tabBars.buttons["設定"].tap()
         let field = app.textFields["settings.roof.measured.distance"]
@@ -134,6 +143,7 @@ final class YukimiruUITests: XCTestCase {
 
         let save = app.buttons["settings.roof.measured.save"]
         reveal(save, in: settings)
+        capture("Settings save button - dark")
         save.tap()
         XCTAssertTrue(text(startingWith: "センサーの向き（鉛直下向き）と基準距離を確認し", in: app).waitForExistence(timeout: 5))
 
