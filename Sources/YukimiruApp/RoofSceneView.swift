@@ -217,6 +217,7 @@ final class RoofSceneView: UIView {
             // Keep the button compact while following Dynamic Type through the configuration font.
             style.title = "視点"
             style.imagePlacement = .trailing
+            style.indicator = .none
             style.imagePadding = 4
             style.preferredSymbolConfigurationForImage = .init(textStyle: .caption2)
             view.configuration = style
@@ -270,7 +271,8 @@ final class RoofSceneView: UIView {
 
     private func setCameraPosition() {
         camera.position = orbit.position
-        camera.look(at: Orbit.target)
+        // The web renderer keeps the up direction fixed in world space throughout the orbit.
+        camera.look(at: Orbit.target, up: SCNVector3(0, 1, 0), localFront: SCNNode.localFront)
     }
 
     @objc private func panModel(_ gesture: UIPanGestureRecognizer) {
