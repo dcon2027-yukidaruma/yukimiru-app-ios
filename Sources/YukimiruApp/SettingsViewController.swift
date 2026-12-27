@@ -254,6 +254,7 @@ private enum SettingsUI {
         case .filled:
             configuration = .filled()
             configuration.baseBackgroundColor = AppTheme.accent
+            configuration.baseForegroundColor = AppTheme.accentForeground
         case .outlined:
             configuration = .plain()
             configuration.background.strokeColor = AppTheme.border

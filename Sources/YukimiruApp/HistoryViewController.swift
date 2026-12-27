@@ -80,6 +80,7 @@ final class HistoryViewController: UIViewController {
     private let recordsSection = UIStackView()
     private let recordsHeading = HistoryUI.heading("記録の一覧", style: .title3)
     private let stateRow = UIStackView()
+    private let stateControls = UIStackView()
     private let stateButton = HistoryUI.menuButton("すべて")
     private let recordTable = UIStackView()
     private let pager = UIStackView()
@@ -263,14 +264,21 @@ final class HistoryViewController: UIViewController {
         content.addArrangedSubview(chartSection)
         content.setCustomSpacing(28, after: chartSection)
 
-        stateRow.axis = .horizontal
-        stateRow.alignment = .firstBaseline
-        stateRow.distribution = .equalSpacing
         stateRow.spacing = 10
+        recordsHeading.setContentHuggingPriority(.defaultLow, for: .horizontal)
         stateRow.addArrangedSubview(recordsHeading)
         let stateCaption = HistoryUI.label("状態", style: .footnote, color: AppTheme.secondaryText)
         stateCaption.isAccessibilityElement = false
-        stateRow.addArrangedSubview(HistoryUI.stack([stateCaption, stateButton], axis: .horizontal, alignment: .center))
+        stateCaption.numberOfLines = 1
+        for control in [stateCaption, stateButton] as [UIView] {
+            control.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+            control.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        stateButton.configuration?.titleLineBreakMode = .byTruncatingTail
+        stateControls.spacing = 8
+        stateControls.addArrangedSubview(stateCaption)
+        stateControls.addArrangedSubview(stateButton)
+        stateRow.addArrangedSubview(stateControls)
         recordTable.axis = .vertical
         recordTable.spacing = 0
         let controls = HistoryUI.stack([previousPage, pagesButton, nextPage], axis: .horizontal, alignment: .center)
@@ -330,13 +338,18 @@ final class HistoryViewController: UIViewController {
     }
 
     private func updateAppearance() {
-        let expanded = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        let textSize = traitCollection.preferredContentSizeCategory
+        let expanded = textSize.isAccessibilityCategory
         for row in [startDateRow, endDateRow] {
             row.axis = expanded ? .vertical : .horizontal
             row.alignment = expanded ? .fill : .center
         }
-        stateRow.axis = expanded ? .vertical : .horizontal
-        stateRow.alignment = expanded ? .fill : .firstBaseline
+        let stackedState = textSize >= .extraExtraLarge
+        stateRow.axis = stackedState ? .vertical : .horizontal
+        stateRow.alignment = stackedState ? .fill : .firstBaseline
+        stateControls.axis = expanded ? .vertical : .horizontal
+        stateControls.alignment = expanded ? .fill : .center
+        stateButton.setContentCompressionResistancePriority(expanded ? .defaultHigh : .required, for: .horizontal)
         timeAxis.axis = expanded ? .vertical : .horizontal
         chartLast.textAlignment = expanded ? .left : .right
     }
@@ -669,7 +682,8 @@ final class HistoryViewController: UIViewController {
             ("最大値", metric.formatted(limits?.upperBound), hasGraph ? metric.unit : ""),
         ]
         HistoryUI.clear(summaries)
-        let expanded = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        let textSize = traitCollection.preferredContentSizeCategory
+        let expanded = textSize.isAccessibilityCategory
         for group in stride(from: 0, to: statistics.count, by: expanded ? 1 : 2) {
             let items = statistics[group..<min(statistics.count, group + (expanded ? 1 : 2))]
             let row = HistoryUI.stack(items.map { HistoryUI.stat($0.0, value: $0.1, unit: $0.2) }, axis: .horizontal)
@@ -684,12 +698,13 @@ final class HistoryViewController: UIViewController {
                     "該当する記録がありません。", style: .footnote, color: AppTheme.secondaryText
                 ))
         } else {
-            if !expanded { recordTable.addArrangedSubview(HistoryUI.tableHeader(unit: metric.unit)) }
+            let stackedRecords = textSize >= .extraExtraLarge
+            if !stackedRecords { recordTable.addArrangedSubview(HistoryUI.tableHeader(unit: metric.unit)) }
             for (index, record) in display.records.enumerated() {
                 recordTable.addArrangedSubview(
                     HistoryUI.record(
                         record, metric: metric, alternate: index.isMultiple(of: 2),
-                        expanded: expanded))
+                        expanded: stackedRecords))
             }
             recordTable.addArrangedSubview(HistoryUI.rule())
         }

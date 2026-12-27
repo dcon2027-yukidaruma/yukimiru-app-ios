@@ -103,9 +103,13 @@ final class YukimiruUITests: XCTestCase {
         // Paging returns to the section heading, while revealing the count scrolls back to the footer.
         let filter = app.buttons["取得状態"]
         reveal(filter, in: history, towardTop: true)
+        XCTAssertEqual(filter.value as? String, "すべて")
+        XCTAssertLessThanOrEqual(filter.frame.height, 45, "The default status should fit on a single line")
         filter.tap()
-        tapMenuItem("欠測", in: app)
+        tapMenuItem("取得エラー", in: app)
         XCTAssertTrue(app.staticTexts["該当する記録がありません。"].waitForExistence(timeout: 8))
+        XCTAssertEqual(filter.value as? String, "取得エラー")
+        XCTAssertLessThanOrEqual(filter.frame.height, 45, "The longer status should fit on a single line")
 
         mode.tap()
         tapMenuItem("再生データ", in: app)

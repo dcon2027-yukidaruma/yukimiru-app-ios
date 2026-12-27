@@ -163,6 +163,7 @@ enum HistoryUI {
         case .missing: color = AppTheme.secondaryText
         }
         let badge = label(record.state.title, style: .caption1, color: color)
+        badge.numberOfLines = 1
         let status = stack([badge], axis: .vertical, alignment: .leading, spacing: 4)
         let errorMessage = record.error.map { SensorCatalog.errorMessage($0, sensorID: metric.sensorID) }
         if let errorMessage, !errorMessage.isEmpty {
