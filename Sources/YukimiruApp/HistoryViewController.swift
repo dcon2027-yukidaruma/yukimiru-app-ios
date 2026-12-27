@@ -43,7 +43,7 @@ final class HistoryViewController: UIViewController {
     private let status = HistoryUI.label(style: .footnote, color: AppTheme.secondaryText)
     private let progress = UIActivityIndicatorView(style: .medium)
     private let retry = HistoryUI.button("再試行")
-    private let metricButton = HistoryUI.button("計測項目", icon: "chevron.down")
+    private let metricButton = HistoryUI.menuButton("計測項目")
     private let startButton = HistoryUI.button("指定なし", icon: "calendar")
     private let endButton = HistoryUI.button("指定なし", icon: "calendar")
     private let clearDates = HistoryUI.button("期間を解除")
@@ -65,12 +65,12 @@ final class HistoryViewController: UIViewController {
     private let recordsSection = UIStackView()
     private let recordsHeading = HistoryUI.heading("記録の一覧", style: .title3)
     private let stateRow = UIStackView()
-    private let stateButton = HistoryUI.button("すべて", icon: "chevron.down")
+    private let stateButton = HistoryUI.menuButton("すべて")
     private let recordTable = UIStackView()
     private let pager = UIStackView()
     private let previousPage = HistoryUI.button("前へ", icon: "chevron.left", iconPlacement: .leading)
     private let nextPage = HistoryUI.button("次へ", icon: "chevron.right")
-    private let pagesButton = HistoryUI.button("ページ", icon: "chevron.down")
+    private let pagesButton = HistoryUI.menuButton("ページ")
     private let recordCount = HistoryUI.label(style: .footnote, color: AppTheme.secondaryText)
     private let showLatest = HistoryUI.button("最新の記録を反映して先頭へ")
 
@@ -281,9 +281,6 @@ final class HistoryViewController: UIViewController {
             guard let self else { return }
             fetch(failedOperation ?? .refresh)
         }, for: .touchUpInside)
-        metricButton.showsMenuAsPrimaryAction = true
-        stateButton.showsMenuAsPrimaryAction = true
-        pagesButton.showsMenuAsPrimaryAction = true
         stateButton.accessibilityLabel = "取得状態"
         pagesButton.accessibilityLabel = "ページを選択"
         startButton.addAction(UIAction { [weak self] _ in self?.chooseDate(start: true) }, for: .touchUpInside)
