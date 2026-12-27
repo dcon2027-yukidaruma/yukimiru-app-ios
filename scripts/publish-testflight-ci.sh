@@ -75,7 +75,8 @@ unset keychain_password
 
 decoded_profile="$private_dir/profile.plist"
 security cms -D -i "$profile" -o "$decoded_profile"
-identities="$(security find-identity -v -p codesigning "$keychain" | awk '/Apple Distribution:/ {print $2}')"
+identity_records="$(security find-identity -v -p codesigning "$keychain")"
+identities="$(awk '/Apple Distribution:/ {print $2}' <<< "$identity_records")"
 profile_metadata="$(python3 - "$decoded_profile" "$YUKIMIRU_TESTFLIGHT_TEAM_ID" "$identities" <<'PY'
 from datetime import datetime, timezone
 from hashlib import sha1
@@ -115,6 +116,19 @@ read -r YUKIMIRU_TESTFLIGHT_PROFILE_UUID YUKIMIRU_TESTFLIGHT_SIGNING_IDENTITY <<
 if [[ $mode == validate ]]; then
     printf 'Apple Distribution identity and App Store profile match com.iy0306.yukimiru and Team ID %s.\n' "$YUKIMIRU_TESTFLIGHT_TEAM_ID"
     exit 0
+fi
+
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+    certificate_subject="$(awk -v fingerprint="$YUKIMIRU_TESTFLIGHT_SIGNING_IDENTITY" '
+        $2 == fingerprint &&
+        sub(/^[^"]*"Apple Distribution: /, "") &&
+        sub(/ \([A-Z0-9]+\)"$/, "") { print }
+    ' <<< "$identity_records")"
+    if [[ -z $certificate_subject ]]; then
+        echo "Could not identify the code-signing display name for log masking." >&2
+        exit 1
+    fi
+    printf '::add-mask::%s\n' "${certificate_subject//%/%25}"
 fi
 
 search_list_modified=true
