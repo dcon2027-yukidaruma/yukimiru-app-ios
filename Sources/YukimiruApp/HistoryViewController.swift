@@ -122,6 +122,7 @@ final class HistoryViewController: UIViewController {
         super.viewDidLoad()
         configureLayout()
         configureActions()
+        sourcePicker.enableSourceSwipe(in: view, alongside: scroll, excluding: [dates, chart])
         updateFilters()
         render()
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self, UITraitUserInterfaceStyle.self]) {

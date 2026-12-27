@@ -1,6 +1,6 @@
 import UIKit
 
-final class SourcePickerView: UIView {
+final class SourcePickerView: UIView, UIGestureRecognizerDelegate {
     var onChange: ((ReadingSource, DemoMode) -> Void)?
 
     private let sampleDetails = UIStackView()
@@ -13,6 +13,8 @@ final class SourcePickerView: UIView {
 
     private var source: ReadingSource = .measured
     private var demoMode: DemoMode = .sample
+    private weak var scrollPan: UIPanGestureRecognizer?
+    private var swipeExclusions: [UIView] = []
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -83,6 +85,47 @@ final class SourcePickerView: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func enableSourceSwipe(in view: UIView, alongside scrollView: UIScrollView, excluding views: [UIView]) {
+        scrollPan = scrollView.panGestureRecognizer
+        swipeExclusions = views
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(handleSourceSwipe(_:)))
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = self
+        view.addGestureRecognizer(pan)
+    }
+
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = gestureRecognizer as? UIPanGestureRecognizer, pan.delegate === self else {
+            return super.gestureRecognizerShouldBegin(gestureRecognizer)
+        }
+        return swipeDestination(for: pan.velocity(in: pan.view)) != nil
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        !swipeExclusions.contains { !$0.isHidden && $0.bounds.contains(touch.location(in: $0)) }
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        otherGestureRecognizer === scrollPan
+    }
+
+    @objc private func handleSourceSwipe(_ pan: UIPanGestureRecognizer) {
+        guard pan.state == .ended else { return }
+        let movement = pan.translation(in: pan.view)
+        guard abs(movement.x) >= 44, let destination = swipeDestination(for: movement) else { return }
+        select(source: destination, demoMode: demoMode)
+    }
+
+    private func swipeDestination(for movement: CGPoint) -> ReadingSource? {
+        guard abs(movement.x) > abs(movement.y) * 1.5 else { return nil }
+        let leftToRight = effectiveUserInterfaceLayoutDirection == .leftToRight
+        let target: ReadingSource = (movement.x < 0) == leftToRight ? .measured : .simulation
+        return target == source ? nil : target
+    }
 
     func setSelection(source: ReadingSource, demoMode: DemoMode) {
         self.source = source

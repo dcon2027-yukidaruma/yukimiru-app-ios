@@ -20,12 +20,15 @@ final class YukimiruUITests: XCTestCase {
         XCTAssertFalse(app.navigationBars.firstMatch.isHittable)
     }
 
-    func testSampleForecastAndAttributionOpenOnSettingsTab() {
+    func testSourceSwipeAndSampleForecast() {
         let app = launchAndDismissGuide()
         let measured = app.buttons["実測"]
+        let demo = app.buttons["デモ・再生"]
         XCTAssertTrue(measured.isSelected)
-        XCTAssertTrue(weather("気温、-5.4度、湿度、75パーセント", in: app).waitForExistence(timeout: 8))
-        app.buttons["デモ・再生"].tap()
+        XCTAssertTrue(weather("気温、-5.4度", in: app).waitForExistence(timeout: 8))
+        XCTAssertTrue(text(startingWith: "積雪深、未校正", in: app).exists)
+        app.staticTexts["屋根雪のようす"].swipeRight()
+        XCTAssertTrue(demo.isSelected)
         let roof = app.descendants(matching: .any)["roof.scene"].firstMatch
         XCTAssertTrue(roof.waitForExistence(timeout: 8))
         XCTAssertEqual(roof.value as? String, "積雪深 48 センチメートル")
@@ -47,16 +50,12 @@ final class YukimiruUITests: XCTestCase {
         XCTAssertTrue(sevenDays.isSelected)
         XCTAssertTrue(app.staticTexts["日付"].waitForExistence(timeout: 5))
 
-        let attribution = app.buttons["気象データの出典"]
-        reveal(attribution, in: overview)
-        attribution.tap()
-        let sources = app.navigationBars["データの出典"]
-        XCTAssertTrue(sources.waitForExistence(timeout: 8))
-        XCTAssertTrue(app.tabBars.buttons["設定"].isSelected)
-        XCTAssertTrue(app.descendants(matching: .any)["Open-Meteo"].firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["新潟県長岡市周辺"].exists)
+        XCTAssertFalse(app.buttons["気象データの出典"].exists)
 
-        sources.buttons.firstMatch.tap()
+        app.tabBars.buttons["設定"].tap()
         XCTAssertTrue(app.staticTexts["積雪深の設定"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["Open-Meteo"].firstMatch.exists)
     }
 
     func testHistoryFiltersAndPagesKeepSampleSourceAcrossTabs() {
@@ -123,9 +122,10 @@ final class YukimiruUITests: XCTestCase {
         tapMenuItem("再生データ", in: app)
         app.tabBars.buttons["概要"].tap()
         XCTAssertEqual(app.buttons["表示データ"].value as? String, "再生データ")
-        XCTAssertTrue(weather("気温、-3.2度、湿度、75パーセント", in: app).waitForExistence(timeout: 8))
-        app.buttons["実測"].tap()
-        XCTAssertTrue(weather("気温、-5.4度、湿度、75パーセント", in: app).waitForExistence(timeout: 8))
+        XCTAssertTrue(weather("気温、-3.2度", in: app).waitForExistence(timeout: 8))
+        app.staticTexts["屋根雪のようす"].swipeLeft()
+        XCTAssertTrue(app.buttons["実測"].isSelected)
+        XCTAssertTrue(weather("気温、-5.4度", in: app).waitForExistence(timeout: 8))
     }
 
     func testSettingsSaveAndRestoreMeasuredReferenceDistance() {

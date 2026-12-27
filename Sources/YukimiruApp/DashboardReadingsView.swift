@@ -166,26 +166,19 @@ enum DashboardContent {
         return view
     }
 
-    static func weather(dashboard: Dashboard?, demo: Bool, stacked: Bool) -> UILabel {
+    static func temperature(dashboard: Dashboard?, demo: Bool) -> UILabel {
         let sensorID = "am2302"
         let state = SensorCatalog.sensorState(dashboard, sensorID: sensorID, demo: demo)
-        let readings = SensorCatalog.highlights.filter { $0.sensorID == sensorID }.map { metric in
-            let value = state.showsValue ? metric.value(in: dashboard?.latest) : nil
-            let number = metric.formatted(value)
-            let spokenUnit = metric.unit == "℃" ? "度" : "パーセント"
-            return (
-                visual: value == nil ? number : number + metric.unit,
-                spoken: "\(metric.label)、\(value == nil ? "未取得" : number + spokenUnit)"
-            )
-        }
+        let metric = SensorCatalog.highlights.first { $0.id == "\(sensorID):temperature_c" }
+        let value = state.showsValue ? metric?.value(in: dashboard?.latest) : nil
+        let number = metric?.formatted(value) ?? "―"
 
-        let weather = label(readings.map(\.visual).joined(separator: " / "), style: .subheadline)
-        weather.font = .monospacedDigitSystemFont(ofSize: weather.font.pointSize, weight: .semibold)
-        weather.numberOfLines = stacked ? 0 : 1
-        if !stacked { weather.setContentCompressionResistancePriority(.required, for: .horizontal) }
-        weather.accessibilityIdentifier = "overview.weather"
-        weather.accessibilityLabel = readings.map(\.spoken).joined(separator: "、")
-        return weather
+        let temperature = label(value == nil ? number : number + "℃", style: .subheadline)
+        temperature.font = .monospacedDigitSystemFont(ofSize: temperature.font.pointSize, weight: .semibold)
+        temperature.numberOfLines = 1
+        temperature.accessibilityIdentifier = "overview.weather"
+        temperature.accessibilityLabel = "気温、\(value == nil ? "未取得" : number + "度")"
+        return temperature
     }
 
     static func measurement(_ title: String, value: String, unit: String?, prominent: Bool = false) -> UIView {
@@ -198,6 +191,11 @@ enum DashboardContent {
         }
         let number = label("", style: .title2)
         number.attributedText = display
+        if prominent {
+            number.numberOfLines = 1
+            number.adjustsFontSizeToFitWidth = true
+            number.minimumScaleFactor = 0.8
+        }
         let view = UIStackView(arrangedSubviews: [label(title, style: .caption1, color: AppTheme.secondaryText), number])
         view.axis = .vertical
         view.spacing = 2

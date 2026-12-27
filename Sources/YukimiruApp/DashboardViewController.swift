@@ -3,7 +3,6 @@ import UIKit
 @MainActor
 final class DashboardViewController: UIViewController {
     var onSourceChanged: ((ReadingSource, DemoMode) -> Void)?
-    var onShowDataSources: (() -> Void)?
 
     private let api: YukimiruAPI
     private let calibration: CalibrationStore
@@ -168,7 +167,7 @@ final class DashboardViewController: UIViewController {
             self?.setSource(source, demoMode: mode)
             self?.onSourceChanged?(source, mode)
         }
-        outlook.onShowDataSources = { [weak self] in self?.onShowDataSources?() }
+        sourcePicker.enableSourceSwipe(in: view, alongside: scroll, excluding: [roof, recommendation])
         recommendation.onRequest = { [weak self] threshold in self?.loadRecommendation(threshold: threshold) }
     }
 
@@ -484,17 +483,17 @@ final class DashboardViewController: UIViewController {
         roofFacts.axis = stacked ? .vertical : .horizontal
         roofFacts.alignment = stacked ? .fill : .center
         roofFacts.distribution = stacked ? .fill : .equalSpacing
-        let weatherAndDepth = UIStackView()
-        weatherAndDepth.axis = roofFacts.axis
-        weatherAndDepth.alignment = roofFacts.alignment
-        weatherAndDepth.spacing = 12
+        let temperatureAndDepth = UIStackView()
+        temperatureAndDepth.axis = roofFacts.axis
+        temperatureAndDepth.alignment = roofFacts.alignment
+        temperatureAndDepth.spacing = 12
         if dashboard != nil || !dashboardFailed {
-            weatherAndDepth.addArrangedSubview(DashboardContent.weather(dashboard: dashboard, demo: isSample, stacked: stacked))
+            temperatureAndDepth.addArrangedSubview(DashboardContent.temperature(dashboard: dashboard, demo: isSample))
         }
-        weatherAndDepth.addArrangedSubview(
+        temperatureAndDepth.addArrangedSubview(
             DashboardContent.measurement(
                 "積雪深", value: loading ? "―" : strings.label, unit: depth.depthCm == nil ? nil : "cm", prominent: true))
-        roofFacts.addArrangedSubview(weatherAndDepth)
+        roofFacts.addArrangedSubview(temperatureAndDepth)
         roofFacts.addArrangedSubview(removalFact)
         var depthDetail = strings.detail
         if depth.status == .outOfRange, let distance = depth.distanceCm, let reference,

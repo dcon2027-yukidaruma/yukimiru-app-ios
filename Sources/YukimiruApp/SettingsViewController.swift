@@ -77,7 +77,7 @@ final class SettingsViewController: UIViewController {
         }
         content.addArrangedSubview(load)
 
-        content.addArrangedSubview(Self.makeAttribution(showHeading: true))
+        content.addArrangedSubview(Self.makeAttribution())
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -91,17 +91,11 @@ final class SettingsViewController: UIViewController {
         refreshControl.endRefreshing()
     }
 
-    func showDataSources() {
-        guard let navigationController, navigationController.topViewController === self else { return }
-        let page = DataSourcesViewController(content: Self.makeAttribution(showHeading: false))
-        navigationController.pushViewController(page, animated: false)
-    }
-
-    private static func makeAttribution(showHeading: Bool) -> UIStackView {
+    private static func makeAttribution() -> UIStackView {
         let attribution = UIStackView()
         attribution.axis = .vertical
         attribution.spacing = 16
-        if showHeading { attribution.addArrangedSubview(SettingsUI.heading("データの出典")) }
+        attribution.addArrangedSubview(SettingsUI.heading("データの出典"))
         attribution.addArrangedSubview(attributionGroup("実測", "Raspberry Piに接続したセンサーから取得した測定値です。"))
         attribution.addArrangedSubview(
             attributionGroup(
@@ -175,45 +169,6 @@ final class SettingsViewController: UIViewController {
         for form in loadCellForms {
             form.update(dashboard: dashboard, disconnected: disconnected)
         }
-    }
-}
-
-private final class DataSourcesViewController: UIViewController {
-    private let content: UIStackView
-
-    init(content: UIStackView) {
-        self.content = content
-        super.init(nibName: nil, bundle: nil)
-        title = "データの出典"
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = AppTheme.surface
-
-        let scroll = UIScrollView()
-        scroll.contentInsetAdjustmentBehavior = .never
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        content.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(scroll)
-        scroll.addSubview(content)
-
-        let safeArea = view.safeAreaLayoutGuide
-        let guide = scroll.contentLayoutGuide
-        NSLayoutConstraint.activate([
-            scroll.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: safeArea.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor),
-            content.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 16),
-            content.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -16),
-            content.topAnchor.constraint(equalTo: guide.topAnchor, constant: 20),
-            content.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -24),
-            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -32),
-        ])
     }
 }
 

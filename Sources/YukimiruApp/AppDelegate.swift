@@ -25,10 +25,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 final class YukimiruTabBarController: UITabBarController, UINavigationControllerDelegate {
-    private enum Tab: Int {
-        case overview, history, settings
-    }
-
     private static let tourPreference = "yukimiru-first-visit-tour-v1"
     private let preferences: UserDefaults
     private let dashboard: DashboardViewController
@@ -63,11 +59,6 @@ final class YukimiruTabBarController: UITabBarController, UINavigationController
         ]
         dashboard.onSourceChanged = { [weak self] source, mode in self?.setSource(source, demoMode: mode) }
         history.onSourceChanged = { [weak self] source, mode in self?.setSource(source, demoMode: mode) }
-        dashboard.onShowDataSources = { [weak self] in
-            guard let self else { return }
-            settings.showDataSources()
-            selectedIndex = Tab.settings.rawValue
-        }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -107,7 +98,11 @@ final class YukimiruTabBarController: UITabBarController, UINavigationController
         let navigation = UINavigationController(rootViewController: controller)
         navigation.delegate = self
         navigation.setNavigationBarHidden(true, animated: false)
-        navigation.tabBarItem = UITabBarItem(title: label, image: UIImage(named: icon), selectedImage: nil)
+        navigation.tabBarItem = UITabBarItem(
+            title: label,
+            image: UIImage(named: icon),
+            selectedImage: UIImage(named: "\(icon)Selected")
+        )
         let appearance = UINavigationBarAppearance()
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = AppTheme.surface

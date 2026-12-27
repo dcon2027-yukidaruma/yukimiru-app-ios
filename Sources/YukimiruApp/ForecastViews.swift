@@ -2,10 +2,7 @@ import UIKit
 
 @MainActor
 final class SnowOutlookView: UIView {
-    var onShowDataSources: (() -> Void)?
-
-    private let forecastDescription = ForecastStyle.label(style: .footnote, color: AppTheme.secondaryText)
-    private let sourceButton = UIButton(type: .system)
+    private let locationLabel = ForecastStyle.label(style: .footnote, color: AppTheme.secondaryText)
     private let rangeControl = UISegmentedControl(items: ["24時間", "7日間"])
     private let content = ForecastStyle.stack(spacing: 12)
     private var forecast: WeatherForecast?
@@ -16,19 +13,7 @@ final class SnowOutlookView: UIView {
         super.init(frame: frame)
         let stack = ForecastStyle.stack(spacing: 12)
         stack.addArrangedSubview(ForecastStyle.heading("降雪・除雪の見通し"))
-
-        sourceButton.setTitle("出典", for: .normal)
-        sourceButton.titleLabel?.font = .preferredFont(forTextStyle: .footnote)
-        sourceButton.titleLabel?.adjustsFontForContentSizeCategory = true
-        sourceButton.tintColor = AppTheme.accent
-        sourceButton.accessibilityLabel = "気象データの出典"
-        sourceButton.addAction(UIAction { [weak self] _ in self?.onShowDataSources?() }, for: .touchUpInside)
-        sourceButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
-        sourceButton.setContentHuggingPriority(.required, for: .horizontal)
-        let description = ForecastStyle.stack(spacing: 10, axis: .horizontal)
-        description.addArrangedSubview(forecastDescription)
-        description.addArrangedSubview(sourceButton)
-        stack.addArrangedSubview(description)
+        stack.addArrangedSubview(locationLabel)
 
         rangeControl.selectedSegmentIndex = 0
         rangeControl.accessibilityLabel = "降雪予測の表示期間"
@@ -64,12 +49,7 @@ final class SnowOutlookView: UIView {
 
     private func render() {
         ForecastStyle.clear(content)
-        let region = forecast?.location ?? "新潟県長岡市周辺"
-        let basis =
-            forecast?.provider == "サンプルデータ"
-            ? "サンプルの気象予報をもとにした目安"
-            : "気象予報をもとにした目安"
-        forecastDescription.text = "\(region) · \(basis)"
+        locationLabel.text = forecast?.location ?? "新潟県長岡市周辺"
 
         if failed || forecast?.status == .unavailable {
             content.addArrangedSubview(ForecastStyle.message("降雪予測・除雪候補を取得できませんでした。自動で再試行します。"))
