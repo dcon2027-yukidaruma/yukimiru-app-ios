@@ -37,14 +37,22 @@ final class TutorialViewController: UIViewController {
         view.backgroundColor = AppTheme.surface
 
         icon.tintColor = AppTheme.brandAccent
-        icon.contentMode = .scaleAspectFit
+        icon.contentMode = .center
         icon.isAccessibilityElement = false
-        icon.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalToConstant: 44),
+            icon.heightAnchor.constraint(equalToConstant: 44),
+        ])
 
         heading.font = .preferredFont(forTextStyle: .title2)
         heading.textColor = AppTheme.label
         heading.accessibilityTraits = .header
         heading.adjustsFontForContentSizeCategory = true
+        heading.numberOfLines = 0
+
+        let header = UIStackView(arrangedSubviews: [icon, heading])
+        header.alignment = .center
+        header.spacing = 8
 
         descriptionLabel.font = .preferredFont(forTextStyle: .body)
         descriptionLabel.textColor = AppTheme.secondaryText
@@ -61,6 +69,11 @@ final class TutorialViewController: UIViewController {
                 index = progress.currentPage
                 updateStep()
             }, for: .valueChanged)
+
+        progress.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        let pagination = UIStackView(arrangedSubviews: [progress])
+        pagination.axis = .vertical
+        pagination.alignment = .center
 
         var nextConfiguration = UIButton.Configuration.filled()
         nextConfiguration.baseBackgroundColor = AppTheme.accent
@@ -79,7 +92,7 @@ final class TutorialViewController: UIViewController {
         actions.distribution = .fillEqually
         actions.spacing = 12
 
-        let elements = UIStackView(arrangedSubviews: [icon, heading, descriptionLabel, progress, actions])
+        let elements = UIStackView(arrangedSubviews: [header, descriptionLabel, pagination, actions])
         elements.axis = .vertical
         elements.spacing = 12
 

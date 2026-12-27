@@ -15,9 +15,9 @@ concurrency:
 
 jobs:
   quality:
-    name: Lint, format, and build
+    name: Lint, format, build, and Core tests
     runs-on: macos-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,30 +33,26 @@ jobs:
             -derivedDataPath .build/ci/derived-build CODE_SIGNING_ALLOWED=NO \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES -quiet build
 
-  core:
-    name: ${{ matrix.name }}
-    runs-on: macos-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - suite: unit
-            name: Unit tests
-          - suite: integration
-            name: Integration tests
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Run tests and enforce coverage
-        run: ./scripts/ci-verify.sh "${{ matrix.suite }}"
-      - name: Upload test and coverage reports
+      - name: Run unit tests and enforce coverage
+        if: ${{ !cancelled() }}
+        run: ./scripts/ci-verify.sh unit
+      - name: Upload unit coverage and results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.suite }}-reports
-          path: .build/ci/${{ matrix.suite }}
+          name: unit-reports
+          path: .build/ci/unit
+          include-hidden-files: true
+          retention-days: 7
+      - name: Run integration tests and enforce coverage
+        if: ${{ !cancelled() }}
+        run: ./scripts/ci-verify.sh integration
+      - name: Upload integration coverage and results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-reports
+          path: .build/ci/integration
           include-hidden-files: true
           retention-days: 7
 
@@ -82,15 +78,14 @@ jobs:
   ci:
     name: CI
     if: ${{ !cancelled() }}
-    needs: [quality, core, e2e]
-    runs-on: macos-latest
+    needs: [quality, e2e]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require every quality and coverage check
         env:
           QUALITY_RESULT: ${{ needs.quality.result }}
-          CORE_RESULT: ${{ needs.core.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
         run: |
-          printf 'Quality %s\nCore %s\nE2E %s\n' "$QUALITY_RESULT" "$CORE_RESULT" "$E2E_RESULT"
-          test "$QUALITY_RESULT" = success && test "$CORE_RESULT" = success && test "$E2E_RESULT" = success
+          printf 'Quality and Core tests %s\nE2E %s\n' "$QUALITY_RESULT" "$E2E_RESULT"
+          test "$QUALITY_RESULT" = success && test "$E2E_RESULT" = success

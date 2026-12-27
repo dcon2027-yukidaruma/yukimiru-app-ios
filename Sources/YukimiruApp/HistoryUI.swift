@@ -51,6 +51,14 @@ enum HistoryUI {
         return button
     }
 
+    static func menuButton(_ title: String) -> UIButton {
+        let button = button(title, icon: "chevron.down")
+        button.configuration?.indicator = .none
+        button.contentHorizontalAlignment = .fill
+        button.showsMenuAsPrimaryAction = true
+        return button
+    }
+
     static func setTitle(_ title: String, for button: UIButton) {
         var configuration = button.configuration
         configuration?.title = title

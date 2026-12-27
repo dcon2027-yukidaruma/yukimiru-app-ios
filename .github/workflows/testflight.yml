@@ -13,7 +13,7 @@ concurrency:
 jobs:
   verify:
     name: Verify released commit
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
       actions: read

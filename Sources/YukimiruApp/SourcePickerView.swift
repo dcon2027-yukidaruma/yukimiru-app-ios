@@ -36,8 +36,10 @@ final class SourcePickerView: UIView {
         displayLabel.numberOfLines = 0
 
         var modeConfiguration = UIButton.Configuration.gray()
-        modeConfiguration.image = UIImage(systemName: "chevron.up.chevron.down")
+        modeConfiguration.image = UIImage(systemName: "chevron.down")
+        modeConfiguration.preferredSymbolConfigurationForImage = .init(textStyle: .caption1)
         modeConfiguration.imagePlacement = .trailing
+        modeConfiguration.indicator = .none
         modeConfiguration.imagePadding = 8
         modeConfiguration.baseForegroundColor = AppTheme.label
         modeButton.configuration = modeConfiguration

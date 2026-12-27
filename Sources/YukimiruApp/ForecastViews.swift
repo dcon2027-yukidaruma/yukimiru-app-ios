@@ -496,10 +496,43 @@ final class SnowRemovalRecommendationView: UIView {
             ("気温", latest.airTemperatureC, "℃", 1),
             ("湿度", latest.humidityPercent, "%RH", 1),
         ]
-        for (title, reading, unit, digits) in rows {
+        let metrics = rows.map { title, reading, unit, digits in
             let value = reading.map { "\(ForecastStyle.amount($0, digits: digits)) \(unit)" } ?? "未取得"
-            stack.addArrangedSubview(ForecastStyle.label("\(title)　\(value)", style: .footnote))
+            let metric = ForecastStyle.stack(spacing: 4)
+            metric.addArrangedSubview(ForecastStyle.line())
+            metric.addArrangedSubview(ForecastStyle.label(title, style: .caption1, color: AppTheme.secondaryText))
+
+            let amount = ForecastStyle.label(value, style: .subheadline)
+            amount.font = UIFontMetrics(forTextStyle: .subheadline)
+                .scaledFont(for: .monospacedDigitSystemFont(ofSize: 15, weight: .medium))
+            metric.addArrangedSubview(amount)
+            metric.isAccessibilityElement = true
+            metric.accessibilityTraits = .staticText
+            metric.accessibilityLabel = title
+            metric.accessibilityValue = value
+            return metric
         }
+        let grid = ForecastStyle.stack(spacing: 8)
+        let arrangeMetrics: (UIStackView) -> Void = { grid in
+            ForecastStyle.clear(grid)
+            let columns = grid.traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? 1 : 3
+            for start in stride(from: 0, to: metrics.count, by: columns) {
+                let row = ForecastStyle.stack(spacing: 8, axis: .horizontal)
+                row.distribution = .fillEqually
+                row.alignment = .top
+                let end = min(start + columns, metrics.count)
+                metrics[start..<end].forEach(row.addArrangedSubview)
+                for _ in end..<(start + columns) {
+                    row.addArrangedSubview(UIView())
+                }
+                grid.addArrangedSubview(row)
+            }
+        }
+        arrangeMetrics(grid)
+        grid.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: UIStackView, _: UITraitCollection) in
+            arrangeMetrics(view)
+        }
+        stack.addArrangedSubview(grid)
         return stack
     }
 

@@ -23,14 +23,10 @@ SCOPES = {
         "Sources/YukimiruCore/History.swift",
         "Sources/YukimiruCore/Models.swift",
     ),
-    "e2e": (
-        "Sources/YukimiruApp/AppDelegate.swift",
-        "Sources/YukimiruApp/SourcePickerView.swift",
-        "Sources/YukimiruApp/TutorialViewController.swift",
-    ),
 }
 PRODUCTION_ROOTS = ("Sources/YukimiruApp/", "Sources/YukimiruCore/")
 TEST_FIXTURE_SOURCE = "Sources/YukimiruApp/UITestEnvironment.swift"
+E2E_ENTRY_POINT = "Sources/YukimiruApp/AppDelegate.swift"
 
 
 def read_json(path):
@@ -97,11 +93,12 @@ def line_counts(files, paths):
 def report_summary(suite, run_directory):
     require_tests(suite, run_directory)
     files = collect_coverage(suite, read_json(run_directory / "coverage.json"))
-    scope = SCOPES[suite]
-    missing = [path for path in scope if path not in files or files[path][1] == 0]
+    expected = (E2E_ENTRY_POINT,) if suite == "e2e" else SCOPES[suite]
+    missing = [path for path in expected if path not in files or files[path][1] == 0]
     if missing:
         raise ValueError(f"Coverage data is missing executable lines for {', '.join(missing)}")
 
+    scope = sorted(path for path in files if files[path][1] > 0) if suite == "e2e" else expected
     covered, total = line_counts(files, scope)
     passed = covered * 100 >= THRESHOLD * total
     status = "PASS" if passed else "FAIL"
@@ -117,13 +114,6 @@ def report_summary(suite, run_directory):
         hits, lines = files[path]
         summary.append(f"| `{path}` | {hits} | {lines} | {hits / lines:.2%} |")
 
-    if suite == "e2e":
-        hits, lines = line_counts(files, files)
-        summary += [
-            "",
-            f"All instrumented production sources {hits}/{lines} lines ({hits / lines:.2%}).",
-        ]
-
     markdown = "\n".join(summary) + "\n"
     print(markdown, end="")
     (run_directory / "coverage.md").write_text(markdown, encoding="utf-8")
@@ -136,7 +126,7 @@ def report_summary(suite, run_directory):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", choices=SCOPES)
+    parser.add_argument("suite", choices=(*SCOPES, "e2e"))
     parser.add_argument("run_directory", type=Path)
     args = parser.parse_args()
     try:
