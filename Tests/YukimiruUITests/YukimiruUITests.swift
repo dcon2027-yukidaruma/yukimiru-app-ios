@@ -73,14 +73,25 @@ final class YukimiruUITests: XCTestCase {
         let start = app.buttons["開始日"]
         reveal(start, in: history)
         start.tap()
-        let datePicker = app.navigationBars["開始日"]
-        XCTAssertTrue(datePicker.waitForExistence(timeout: 5))
-        datePicker.buttons["決定"].tap()
+        XCTAssertTrue(start.isSelected)
+        XCTAssertFalse(app.navigationBars["開始日"].exists)
+
+        let end = app.buttons["終了日"]
+        reveal(end, in: history)
+        end.tap()
+        XCTAssertTrue(end.isSelected)
+        let applyDate = history.buttons["history.date.apply"]
+        reveal(applyDate, in: history)
+        XCTAssertEqual(history.buttons.matching(identifier: "history.date.apply").count, 1)
+        applyDate.tap()
+        XCTAssertEqual(start.value as? String, "指定なし")
+        XCTAssertNotEqual(end.value as? String, "指定なし")
+        XCTAssertFalse(applyDate.exists)
+
         let clearDates = app.buttons["期間を解除"]
         reveal(clearDates, in: history)
-        XCTAssertNotEqual(start.value as? String, "指定なし")
         clearDates.tap()
-        XCTAssertEqual(start.value as? String, "指定なし")
+        XCTAssertEqual(end.value as? String, "指定なし")
 
         let next = app.buttons["次へ"]
         reveal(next, in: history)

@@ -10,12 +10,18 @@ final class HistoryViewController: UIViewController {
         case page(Int)
     }
 
+    private enum DateField {
+        case start
+        case end
+    }
+
     private let api: YukimiruAPI
     private let calibrationStore: CalibrationStore
     private var source: ReadingSource
     private var demoMode: DemoMode = .sample
     private var startDate: Date?
     private var endDate: Date?
+    private var activeDateField: DateField?
     private var metricID: String?
     private var stateFilter: SensorState?
     private var activeCalibration: LoadCellCalibration?
@@ -39,13 +45,22 @@ final class HistoryViewController: UIViewController {
     private let scroll = UIScrollView()
     private let refreshControl = UIRefreshControl()
     private let content = UIStackView()
-    private let datesRow = UIStackView()
+    private let dates = UIStackView()
     private let status = HistoryUI.label(style: .footnote, color: AppTheme.secondaryText)
     private let progress = UIActivityIndicatorView(style: .medium)
     private let retry = HistoryUI.button("再試行")
     private let metricButton = HistoryUI.button("計測項目", icon: "chevron.down")
-    private let startButton = HistoryUI.button("指定なし", icon: "calendar")
-    private let endButton = HistoryUI.button("指定なし", icon: "calendar")
+    private let startButton = HistoryUI.button("指定なし")
+    private let endButton = HistoryUI.button("指定なし")
+    private lazy var startDateRow = HistoryUI.dateRow("開始日", button: startButton)
+    private lazy var endDateRow = HistoryUI.dateRow("終了日", button: endButton)
+    private lazy var dateCalendar: HistoryInlineCalendar = {
+        let calendar = HistoryInlineCalendar()
+        calendar.onChoose = { [weak self] date in
+            self?.applyDate(date)
+        }
+        return calendar
+    }()
     private let clearDates = HistoryUI.button("期間を解除")
     private let calibrationNote = HistoryUI.label(
         "校正前の記録を含め、現在の校正設定で荷重に換算しています。定格範囲外の値も表示します。",
@@ -97,6 +112,7 @@ final class HistoryViewController: UIViewController {
         startDate = nil
         endDate = nil
         latestKnown = nil
+        setCalendar(for: nil)
         resetSelection()
         if visible { startUpdates() }
     }
@@ -134,6 +150,7 @@ final class HistoryViewController: UIViewController {
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         visible = false
+        setCalendar(for: nil)
         stopUpdates()
     }
 
@@ -218,11 +235,11 @@ final class HistoryViewController: UIViewController {
         content.setCustomSpacing(5, after: trend)
         content.addArrangedSubview(HistoryUI.field("グラフの項目", button: metricButton))
 
-        datesRow.spacing = 12
-        datesRow.distribution = .fillEqually
-        datesRow.addArrangedSubview(HistoryUI.field("開始日", button: startButton))
-        datesRow.addArrangedSubview(HistoryUI.field("終了日", button: endButton))
-        content.addArrangedSubview(datesRow)
+        dates.axis = .vertical
+        dates.spacing = 8
+        dates.addArrangedSubview(startDateRow)
+        dates.addArrangedSubview(endDateRow)
+        content.addArrangedSubview(dates)
         content.addArrangedSubview(HistoryUI.stack([clearDates], axis: .vertical, alignment: .leading))
         content.addArrangedSubview(calibrationNote)
 
@@ -289,12 +306,13 @@ final class HistoryViewController: UIViewController {
         pagesButton.showsMenuAsPrimaryAction = true
         stateButton.accessibilityLabel = "取得状態"
         pagesButton.accessibilityLabel = "ページを選択"
-        startButton.addAction(UIAction { [weak self] _ in self?.chooseDate(start: true) }, for: .touchUpInside)
-        endButton.addAction(UIAction { [weak self] _ in self?.chooseDate(start: false) }, for: .touchUpInside)
+        startButton.addAction(UIAction { [weak self] _ in self?.toggleCalendar(for: .start) }, for: .touchUpInside)
+        endButton.addAction(UIAction { [weak self] _ in self?.toggleCalendar(for: .end) }, for: .touchUpInside)
         clearDates.addAction(
             UIAction { [weak self] _ in
                 self?.startDate = nil
                 self?.endDate = nil
+                self?.setCalendar(for: nil)
                 self?.resetSelection()
             }, for: .touchUpInside)
         previousPage.addAction(
@@ -316,7 +334,10 @@ final class HistoryViewController: UIViewController {
 
     private func updateAppearance() {
         let expanded = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        datesRow.axis = expanded ? .vertical : .horizontal
+        for row in [startDateRow, endDateRow] {
+            row.axis = expanded ? .vertical : .horizontal
+            row.alignment = expanded ? .fill : .center
+        }
         stateRow.axis = expanded ? .vertical : .horizontal
         stateRow.alignment = expanded ? .fill : .firstBaseline
         timeAxis.axis = expanded ? .vertical : .horizontal
@@ -344,26 +365,54 @@ final class HistoryViewController: UIViewController {
             })
         HistoryUI.setTitle(stateFilter?.title ?? "すべて", for: stateButton)
         stateButton.accessibilityValue = stateFilter?.title ?? "すべて"
-        HistoryUI.setTitle(startDate.map(HistoryDate.pickerLabel) ?? "指定なし", for: startButton)
-        HistoryUI.setTitle(endDate.map(HistoryDate.pickerLabel) ?? "指定なし", for: endButton)
-        startButton.accessibilityValue = startDate.map(HistoryDate.pickerLabel) ?? "指定なし"
-        endButton.accessibilityValue = endDate.map(HistoryDate.pickerLabel) ?? "指定なし"
+        updateDateButtons()
         clearDates.superview?.isHidden = startDate == nil && endDate == nil
         calibrationNote.isHidden = activeCalibration == nil
     }
 
-    private func chooseDate(start: Bool) {
-        let initial = (start ? startDate : endDate) ?? latestKnown ?? .now
-        let picker = HistoryDatePickerController(title: start ? "開始日" : "終了日", initial: initial) { [weak self] date in
-            guard let self else { return }
-            if start {
-                startDate = date
-            } else {
-                endDate = date
-            }
-            resetSelection()
+    private func updateDateButtons() {
+        HistoryUI.updateDateButton(startButton, date: startDate, expanded: activeDateField == .start)
+        HistoryUI.updateDateButton(endButton, date: endDate, expanded: activeDateField == .end)
+    }
+
+    private func toggleCalendar(for field: DateField) {
+        setCalendar(for: activeDateField == field ? nil : field)
+        revealDateRow(field)
+    }
+
+    private func setCalendar(for field: DateField?) {
+        guard activeDateField != field else { return }
+        dateCalendar.removeFromSuperview()
+        activeDateField = field
+        updateDateButtons()
+        if let field {
+            let date = field == .start ? startDate : endDate
+            dateCalendar.show(date: date ?? latestKnown ?? .now)
+            dates.insertArrangedSubview(dateCalendar, at: field == .start ? 1 : 2)
         }
-        present(UINavigationController(rootViewController: picker), animated: true)
+    }
+
+    private func applyDate(_ date: Date?) {
+        guard let field = activeDateField else { return }
+        switch field {
+        case .start: startDate = date
+        case .end: endDate = date
+        }
+        setCalendar(for: nil)
+        resetSelection()
+        revealDateRow(field)
+    }
+
+    private func revealDateRow(_ field: DateField) {
+        view.layoutIfNeeded()
+        let button = field == .start ? startButton : endButton
+        let row = field == .start ? startDateRow : endDateRow
+        var visibleArea = row.convert(row.bounds, to: scroll).insetBy(dx: 0, dy: -4)
+        if activeDateField == field {
+            visibleArea.size.height += 84
+        }
+        scroll.scrollRectToVisible(visibleArea, animated: false)
+        UIAccessibility.post(notification: .layoutChanged, argument: button)
     }
 
     private func resetSelection(reuseLegacy: Bool = false) {

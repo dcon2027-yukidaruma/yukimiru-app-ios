@@ -71,6 +71,35 @@ enum HistoryUI {
         return stack([caption, button], axis: .vertical, spacing: 5)
     }
 
+    static func dateRow(_ title: String, button: UIButton) -> UIStackView {
+        let caption = label(title, style: .subheadline, color: AppTheme.secondaryText)
+        caption.isAccessibilityElement = false
+        caption.setContentHuggingPriority(.required, for: .horizontal)
+        button.accessibilityLabel = title
+        button.contentHorizontalAlignment = .center
+        let row = stack([caption, button], axis: .horizontal, alignment: .center, spacing: 12)
+        button.widthAnchor.constraint(greaterThanOrEqualTo: row.widthAnchor, multiplier: 0.60).isActive = true
+        return row
+    }
+
+    static func updateDateButton(_ button: UIButton, date: Date?, expanded: Bool) {
+        let title = date.map(HistoryDate.pickerLabel) ?? "指定なし"
+        var configuration = button.configuration
+        configuration?.title = title
+        configuration?.image = UIImage(systemName: expanded ? "chevron.up" : "calendar")
+        configuration?.baseForegroundColor = expanded ? AppTheme.surface : AppTheme.label
+        configuration?.background.backgroundColor = expanded ? AppTheme.accent : AppTheme.groupedBackground
+        configuration?.background.strokeColor = expanded ? AppTheme.accent : AppTheme.border
+        button.configuration = configuration
+        button.accessibilityValue = title
+        button.accessibilityHint = expanded ? "カレンダーを閉じます" : "カレンダーを開きます"
+        if expanded {
+            button.accessibilityTraits.insert(.selected)
+        } else {
+            button.accessibilityTraits.remove(.selected)
+        }
+    }
+
     static func stack(
         _ views: [UIView],
         axis: NSLayoutConstraint.Axis,
@@ -158,70 +187,68 @@ enum HistoryUI {
 }
 
 @MainActor
-final class HistoryDatePickerController: UIViewController {
-    private let picker = UIDatePicker()
-    private let initial: Date
-    private let onChoose: (Date?) -> Void
+final class HistoryInlineCalendar: UIStackView {
+    var onChoose: ((Date?) -> Void)?
 
-    init(title: String, initial: Date, onChoose: @escaping (Date?) -> Void) {
-        self.initial = initial
-        self.onChoose = onChoose
-        super.init(nibName: nil, bundle: nil)
-        self.title = title
+    private let calendarView = UICalendarView()
+    private let selection = UICalendarSelectionSingleDate(delegate: nil)
+    private let clear = HistoryUI.button("指定なし")
+    private let apply = HistoryUI.button("決定")
+    private let calendar: Calendar = {
+        var calendar = HistoryDate.calendar
+        calendar.locale = Locale(identifier: "ja_JP")
+        calendar.firstWeekday = 1
+        return calendar
+    }()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        axis = .vertical
+        spacing = 8
+        isLayoutMarginsRelativeArrangement = true
+        directionalLayoutMargins = NSDirectionalEdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0)
+
+        calendarView.calendar = calendar
+        calendarView.locale = Locale(identifier: "ja_JP")
+        calendarView.timeZone = HistoryDate.timeZone
+        calendarView.tintColor = AppTheme.accent
+        calendarView.selectionBehavior = selection
+        calendarView.accessibilityIdentifier = "history.date.calendar"
+        let defaultHeight = calendarView.heightAnchor.constraint(equalToConstant: 324)
+        defaultHeight.priority = .fittingSizeLevel
+        defaultHeight.isActive = true
+        addArrangedSubview(calendarView)
+
+        let zone = HistoryUI.label("日本標準時（JST）", style: .footnote, color: AppTheme.secondaryText)
+        addArrangedSubview(zone)
+
+        clear.accessibilityIdentifier = "history.date.clear"
+        apply.accessibilityIdentifier = "history.date.apply"
+        var applyStyle = apply.configuration
+        applyStyle?.baseForegroundColor = AppTheme.surface
+        applyStyle?.background.backgroundColor = AppTheme.accent
+        applyStyle?.background.strokeColor = AppTheme.accent
+        apply.configuration = applyStyle
+        clear.contentHorizontalAlignment = .center
+        apply.contentHorizontalAlignment = .center
+        clear.addAction(UIAction { [weak self] _ in self?.onChoose?(nil) }, for: .touchUpInside)
+        apply.addAction(
+            UIAction { [weak self] _ in
+                guard let self, let selected = selection.selectedDate, let date = calendar.date(from: selected) else { return }
+                onChoose?(calendar.startOfDay(for: date))
+            }, for: .touchUpInside)
+        let actions = HistoryUI.stack([clear, apply], axis: .horizontal)
+        actions.distribution = .fillEqually
+        addArrangedSubview(actions)
     }
 
-    required init?(coder: NSCoder) {
+    required init(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = AppTheme.surface
-        navigationItem.leftBarButtonItem = UIBarButtonItem(
-            systemItem: .cancel,
-            primaryAction: UIAction { [weak self] _ in
-                self?.dismiss(animated: true)
-            })
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: "決定",
-            primaryAction: UIAction { [weak self] _ in
-                guard let self else { return }
-                finish(HistoryDate.calendar.startOfDay(for: picker.date))
-            })
-
-        picker.datePickerMode = .date
-        picker.preferredDatePickerStyle = .inline
-        picker.locale = Locale(identifier: "ja_JP")
-        picker.calendar = HistoryDate.calendar
-        picker.timeZone = HistoryDate.timeZone
-        picker.date = initial
-        picker.tintColor = AppTheme.accent
-
-        let clear = HistoryUI.button("指定なし")
-        clear.addAction(UIAction { [weak self] _ in self?.finish(nil) }, for: .touchUpInside)
-        let zone = HistoryUI.label("日本標準時（JST）", style: .footnote, color: AppTheme.secondaryText)
-        let content = HistoryUI.stack([zone, picker, clear], axis: .vertical, alignment: .center, spacing: 12)
-        let scroll = UIScrollView()
-        content.translatesAutoresizingMaskIntoConstraints = false
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(scroll)
-        scroll.addSubview(content)
-        NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            content.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 14),
-            content.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -20),
-            content.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
-            content.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
-            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
-            picker.widthAnchor.constraint(lessThanOrEqualTo: content.widthAnchor, constant: -16),
-        ])
-    }
-
-    private func finish(_ date: Date?) {
-        dismiss(animated: true)
-        onChoose(date)
+    func show(date: Date) {
+        let components = calendar.dateComponents([.calendar, .timeZone, .year, .month, .day], from: date)
+        calendarView.setVisibleDateComponents(components, animated: false)
+        selection.setSelected(components, animated: false)
     }
 }
