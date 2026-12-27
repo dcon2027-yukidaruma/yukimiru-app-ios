@@ -483,12 +483,18 @@ final class DashboardViewController: UIViewController {
         let stacked = traitCollection.preferredContentSizeCategory >= .extraExtraLarge
         roofFacts.axis = stacked ? .vertical : .horizontal
         roofFacts.alignment = stacked ? .fill : .center
+        roofFacts.distribution = stacked ? .fill : .equalSpacing
+        let weatherAndDepth = UIStackView()
+        weatherAndDepth.axis = roofFacts.axis
+        weatherAndDepth.alignment = roofFacts.alignment
+        weatherAndDepth.spacing = 12
         if dashboard != nil || !dashboardFailed {
-            roofFacts.addArrangedSubview(DashboardContent.weather(dashboard: dashboard, demo: isSample, stacked: stacked))
+            weatherAndDepth.addArrangedSubview(DashboardContent.weather(dashboard: dashboard, demo: isSample, stacked: stacked))
         }
-        roofFacts.addArrangedSubview(
+        weatherAndDepth.addArrangedSubview(
             DashboardContent.measurement(
                 "積雪深", value: loading ? "―" : strings.label, unit: depth.depthCm == nil ? nil : "cm", prominent: true))
+        roofFacts.addArrangedSubview(weatherAndDepth)
         roofFacts.addArrangedSubview(removalFact)
         var depthDetail = strings.detail
         if depth.status == .outOfRange, let distance = depth.distanceCm, let reference,
