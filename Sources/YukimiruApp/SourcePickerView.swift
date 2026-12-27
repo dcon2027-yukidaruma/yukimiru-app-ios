@@ -103,7 +103,8 @@ final class SourcePickerView: UIView, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        !swipeExclusions.contains { !$0.isHidden && $0.bounds.contains(touch.location(in: $0)) }
+        guard let hitView = touch.view else { return true }
+        return !swipeExclusions.contains { hitView.isDescendant(of: $0) }
     }
 
     func gestureRecognizer(

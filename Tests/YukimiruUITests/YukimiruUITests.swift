@@ -53,6 +53,12 @@ final class YukimiruUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["新潟県長岡市周辺"].exists)
         XCTAssertFalse(app.buttons["気象データの出典"].exists)
 
+        let measuredTabCenter = measured.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let demoTabCenter = demo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        measuredTabCenter.press(forDuration: 0.05, thenDragTo: demoTabCenter)
+        XCTAssertTrue(measured.isSelected)
+        XCTAssertTrue(weather("気温、-5.4度", in: app).waitForExistence(timeout: 8))
+
         app.tabBars.buttons["設定"].tap()
         XCTAssertTrue(app.staticTexts["積雪深の設定"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["Open-Meteo"].firstMatch.exists)
