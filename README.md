@@ -22,4 +22,25 @@ xcodebuild -project Yukimiru.xcodeproj -scheme Yukimiru \
   -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
+## CI
+
+プルリクエストと `main` へのプッシュで、`macos-latest` 上のGitHub ActionsがSwiftのlint、整形チェック、iOS向けビルド、3種類のテストを実行します。単体・結合・E2Eの行カバレッジはそれぞれ独立に80%以上が必要です。
+
+| テスト | カバレッジの対象 |
+| --- | --- |
+| 単体 | 校正、サンプル、センサーの表示値、降雪の見通し |
+| 結合 | HTTP、SSE、履歴の取得と応答モデル |
+| E2E | UIKitの起動・使い方・データ種別の切り替え |
+
+E2EはiPhoneシミュレーターで概要、履歴、設定を操作します。計測APIにはテスト用の応答を返し、カバレッジの対象とアプリ全体の計測結果を報告します。
+
+```sh
+./scripts/check-swift-style.sh check
+./scripts/ci-verify.sh unit
+./scripts/ci-verify.sh integration
+./scripts/ci-verify.sh e2e
+```
+
+整形を適用するには `./scripts/check-swift-style.sh fix` を実行します。GitHub Actionsの各テストジョブからレポートを取得できます。
+
 [TestFlight配布手順](docs/TestFlight.md)

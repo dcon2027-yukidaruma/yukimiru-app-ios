@@ -28,9 +28,10 @@ final class DashboardHighlightsView: UIStackView {
         for metric in SensorCatalog.highlights {
             let state = dashboard.map { SensorCatalog.sensorState($0, sensorID: metric.sensorID, demo: sample) }
             let value = state?.showsValue == true ? metric.value(in: dashboard?.latest) : nil
-            readings.addArrangedSubview(DashboardContent.measurement(
-                metric.label, value: metric.formatted(value), unit: value == nil ? nil : metric.unit, prominent: true
-            ))
+            readings.addArrangedSubview(
+                DashboardContent.measurement(
+                    metric.label, value: metric.formatted(value), unit: value == nil ? nil : metric.unit, prominent: true
+                ))
         }
     }
 }
@@ -75,12 +76,14 @@ final class DashboardSensorReadingsView: UIStackView {
         let columns = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? 1 : 2
         for start in stride(from: 0, to: definitions.count, by: columns) {
             let end = min(start + columns, definitions.count)
-            let row = UIStackView(arrangedSubviews: definitions[start..<end].map { sensor in
-                let loadCalibration = source == .measured
-                    ? LoadCellID(rawValue: sensor.id).flatMap { calibration.loadCellCalibration(for: $0) }
-                    : nil
-                return sensorCard(sensor, dashboard: dashboard, sample: sample, calibration: loadCalibration)
-            })
+            let row = UIStackView(
+                arrangedSubviews: definitions[start..<end].map { sensor in
+                    let loadCalibration =
+                        source == .measured
+                        ? LoadCellID(rawValue: sensor.id).flatMap { calibration.loadCellCalibration(for: $0) }
+                        : nil
+                    return sensorCard(sensor, dashboard: dashboard, sample: sample, calibration: loadCalibration)
+                })
             row.distribution = .fillEqually
             row.alignment = .top
             row.spacing = 14
@@ -124,15 +127,17 @@ final class DashboardSensorReadingsView: UIStackView {
         } else {
             for metric in sensor.metrics {
                 let value = rawState?.showsValue == true ? metric.value(in: dashboard?.latest) : nil
-                card.addArrangedSubview(DashboardContent.measurement(
-                    metric.label, value: metric.formatted(value), unit: value == nil ? nil : metric.unit
-                ))
+                card.addArrangedSubview(
+                    DashboardContent.measurement(
+                        metric.label, value: metric.formatted(value), unit: value == nil ? nil : metric.unit
+                    ))
             }
         }
         if let error = dashboard?.latest?.readings[sensor.id]?.error, !error.isEmpty {
-            card.addArrangedSubview(DashboardContent.label(
-                SensorCatalog.errorMessage(error, sensorID: sensor.id), style: .caption2, color: .systemRed
-            ))
+            card.addArrangedSubview(
+                DashboardContent.label(
+                    SensorCatalog.errorMessage(error, sensorID: sensor.id), style: .caption2, color: .systemRed
+                ))
         }
         if let note = sensor.note, !sample, calibration == nil {
             card.addArrangedSubview(DashboardContent.label(note, style: .caption2, color: AppTheme.secondaryText))

@@ -7,8 +7,10 @@ final class WeatherOutlookTests: XCTestCase {
         let now = try jst("2026-12-27", hour: 8)
         let forecast = WeatherForecast(
             status: .fresh, location: "長岡市", days: [],
-            hours: [hour(now, offset: 1, snowfall: nil), hour(now, offset: 2, snowfall: 1.2),
-                    hour(now, offset: 3, snowfall: 0), hour(now, offset: 4, snowfall: 0)]
+            hours: [
+                hour(now, offset: 1, snowfall: nil), hour(now, offset: 2, snowfall: 1.2),
+                hour(now, offset: 3, snowfall: 0), hour(now, offset: 4, snowfall: 0),
+            ]
         )
         let outlook = WeatherOutlook(forecast: forecast, now: now, range: .next24Hours)
 
@@ -28,8 +30,10 @@ final class WeatherOutlookTests: XCTestCase {
         let now = try jst("2026-12-27", hour: 4)
         let forecast = WeatherForecast(
             status: .fresh, location: "長岡市",
-            days: [day("2026-12-27", snowfall: 0), day("2026-12-28", snowfall: 2.5),
-                   day("2026-12-29", snowfall: 0), day("2026-12-30", snowfall: nil)]
+            days: [
+                day("2026-12-27", snowfall: 0), day("2026-12-28", snowfall: 2.5),
+                day("2026-12-29", snowfall: 0), day("2026-12-30", snowfall: nil),
+            ]
         )
         let outlook = WeatherOutlook(forecast: forecast, now: now, range: .next7Days)
 
@@ -73,6 +77,41 @@ final class WeatherOutlookTests: XCTestCase {
         XCTAssertTrue(outlook.windows.isEmpty)
     }
 
+    func testCompleteDaylightForecastDistinguishesCalmUnsafeAndUncertainHours() throws {
+        let now = try jst("2026-12-27", hour: 7)
+        let daylightStart = try jst("2026-12-27", hour: 9)
+        let daylightEnd = try jst("2026-12-27", hour: 15)
+
+        let cases: [(gust: Double?, status: WeatherOutlook.Day.Status)] = [
+            (4.9, .candidate),
+            (5, .none),
+            (nil, .unknown),
+        ]
+        for (gust, status) in cases {
+            let daylight = (1...6).map { offset in
+                WeatherHour(
+                    time: daylightStart.addingTimeInterval(Double(offset) * 3600), weatherCode: 3,
+                    snowfallCm: 0, precipitationProbabilityPercent: 20, windGustMS: gust)
+            }
+            let forecast = WeatherForecast(
+                status: .fresh, location: "長岡市",
+                days: [day("2026-12-26", snowfall: 1.5), day("2026-12-27", snowfall: 1)],
+                hours: [hour(now, offset: 1, snowfall: 1)] + daylight
+            )
+            let outlook = WeatherOutlook(forecast: forecast, now: now, range: .next7Days)
+            XCTAssertEqual(outlook.days.map(\.status), [status])
+            XCTAssertEqual(outlook.dailyTotal, 1, "Yesterday's snowfall must not be included")
+            XCTAssertEqual(outlook.days.first?.isCandidate, status == .candidate)
+            if status == .candidate {
+                XCTAssertEqual(outlook.windows.count, 1)
+                XCTAssertEqual(outlook.windows.first?.start, daylightStart)
+                XCTAssertEqual(outlook.windows.first?.end, daylightEnd)
+            } else {
+                XCTAssertTrue(outlook.windows.isEmpty)
+            }
+        }
+    }
+
     private func jst(_ date: String, hour: Int) throws -> Date {
         try XCTUnwrap(WeatherOutlook.localTime(date, hour: hour))
     }
@@ -86,7 +125,8 @@ final class WeatherOutlookTests: XCTestCase {
     }
 
     private func day(_ date: String, snowfall: Double?) -> WeatherDay {
-        WeatherDay(date: date, weatherCode: snowfall == 0 ? 2 : 73, snowfallCm: snowfall,
-                   precipitationProbabilityPercent: 10, windGustMaxMS: 2)
+        WeatherDay(
+            date: date, weatherCode: snowfall == 0 ? 2 : 73, snowfallCm: snowfall,
+            precipitationProbabilityPercent: 10, windGustMaxMS: 2)
     }
 }

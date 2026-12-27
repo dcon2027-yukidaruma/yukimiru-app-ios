@@ -41,9 +41,9 @@ public struct YukimiruAPI: Sendable {
             query: queryItems(for: source) + [URLQueryItem(name: "history", value: "0")]
         )
         guard dashboard.deviceID == deviceID,
-              dashboard.source == source,
-              dashboard.latest.map({ belongsToSource($0, source: source) }) ?? true,
-              dashboard.history.allSatisfy({ belongsToSource($0, source: source) })
+            dashboard.source == source,
+            dashboard.latest.map({ belongsToSource($0, source: source) }) ?? true,
+            dashboard.history.allSatisfy({ belongsToSource($0, source: source) })
         else { throw YukimiruAPIError.invalidData }
         return dashboard
     }
@@ -51,11 +51,11 @@ public struct YukimiruAPI: Sendable {
     public func weather() async throws -> WeatherForecast {
         let forecast: WeatherForecast = try await get("/api/v1/weather")
         guard forecast.provider == "Open-Meteo",
-              forecast.sourceURL == WeatherForecast.openMeteoURL,
-              !forecast.location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              forecast.days.count <= 7,
-              forecast.hours.count <= 24,
-              forecast.laterHours.count <= 144
+            forecast.sourceURL == WeatherForecast.openMeteoURL,
+            !forecast.location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            forecast.days.count <= 7,
+            forecast.hours.count <= 24,
+            forecast.laterHours.count <= 144
         else { throw YukimiruAPIError.invalidData }
         return forecast
     }
@@ -72,10 +72,10 @@ public struct YukimiruAPI: Sendable {
             timeout: 8
         )
         guard recommendation.source == source,
-              recommendation.deviceID.map({ $0 == deviceID }) ?? true,
-              recommendation.uncertainty == "unvalidated_on_real_snow",
-              recommendation.status == .unavailable || (source == .simulation && recommendation.modelSource == "simulation"),
-              recommendation.hasValidWindows
+            recommendation.deviceID.map({ $0 == deviceID }) ?? true,
+            recommendation.uncertainty == "unvalidated_on_real_snow",
+            recommendation.status == .unavailable || (source == .simulation && recommendation.modelSource == "simulation"),
+            recommendation.hasValidWindows
         else { throw YukimiruAPIError.invalidData }
         return recommendation
     }
@@ -156,8 +156,8 @@ public struct YukimiruAPI: Sendable {
 
     private func request(_ path: String, query: [URLQueryItem], timeout: TimeInterval) throws -> URLRequest {
         guard var url = URLComponents(url: baseURL, resolvingAgainstBaseURL: false),
-              let scheme = url.scheme, scheme == "https" || scheme == "http",
-              url.host != nil
+            let scheme = url.scheme, scheme == "https" || scheme == "http",
+            url.host != nil
         else { throw YukimiruAPIError.invalidRequest }
         url.path = path
         url.queryItems = query.isEmpty ? nil : query

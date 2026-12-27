@@ -2,12 +2,13 @@ import Foundation
 
 private func isDeviceID(_ value: String) -> Bool {
     let bytes = value.utf8
-    return (1...64).contains(bytes.count) && bytes.allSatisfy { byte in
-        switch byte {
-        case 45, 46, 95, 48...57, 65...90, 97...122: true
-        default: false
+    return (1...64).contains(bytes.count)
+        && bytes.allSatisfy { byte in
+            switch byte {
+            case 45, 46, 95, 48...57, 65...90, 97...122: true
+            default: false
+            }
         }
-    }
 }
 
 public struct MeasurementClock: Sendable {
@@ -39,7 +40,8 @@ public struct SnowDepthCalibration: Codable, Equatable, Sendable {
 
     public init?(deviceID: String = "roof-01", source: ReadingSource, referenceDistanceCm: Double, calibratedAt: Date = .now) {
         guard isDeviceID(deviceID), referenceDistanceCm > Self.minimumExclusiveCm,
-              referenceDistanceCm <= Self.maximumCm, calibratedAt.timeIntervalSinceReferenceDate.isFinite else { return nil }
+            referenceDistanceCm <= Self.maximumCm, calibratedAt.timeIntervalSinceReferenceDate.isFinite
+        else { return nil }
         self.deviceID = deviceID
         self.source = source
         self.referenceDistanceCm = referenceDistanceCm
@@ -48,13 +50,16 @@ public struct SnowDepthCalibration: Codable, Equatable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        guard let calibration = try Self(
-            deviceID: container.decode(String.self, forKey: .deviceID),
-            source: container.decode(ReadingSource.self, forKey: .source),
-            referenceDistanceCm: container.decode(Double.self, forKey: .referenceDistanceCm),
-            calibratedAt: container.decode(Date.self, forKey: .calibratedAt)
-        ) else {
-            throw DecodingError.dataCorrupted(.init(codingPath: container.codingPath, debugDescription: "Invalid roof distance calibration."))
+        guard
+            let calibration = try Self(
+                deviceID: container.decode(String.self, forKey: .deviceID),
+                source: container.decode(ReadingSource.self, forKey: .source),
+                referenceDistanceCm: container.decode(Double.self, forKey: .referenceDistanceCm),
+                calibratedAt: container.decode(Date.self, forKey: .calibratedAt)
+            )
+        else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: container.codingPath, debugDescription: "Invalid roof distance calibration."))
         }
         self = calibration
     }
@@ -91,8 +96,9 @@ public struct SnowDepthResult: Equatable, Sendable {
             return .init(status: settings == nil ? .unconfigured : .unavailable)
         }
         guard latest.deviceID == dashboard.deviceID, latest.source == dashboard.source,
-              latest.observedAt.timeIntervalSinceReferenceDate.isFinite,
-              dashboard.serverTime.map({ latest.observedAt <= $0 }) ?? true else {
+            latest.observedAt.timeIntervalSinceReferenceDate.isFinite,
+            dashboard.serverTime.map({ latest.observedAt <= $0 }) ?? true
+        else {
             return .init(status: .unavailable)
         }
         guard !disconnected, !dashboard.stale else { return .init(status: .stale) }
@@ -148,8 +154,9 @@ public struct LoadCellCalibration: Codable, Equatable, Sendable {
         loadedCounts: Int, referenceKg: Double, calibratedAt: Date = .now
     ) {
         guard isDeviceID(deviceID), Self.isCalibrationCounts(zeroCounts), Self.isCalibrationCounts(loadedCounts),
-              zeroCounts != loadedCounts, referenceKg > 0, referenceKg <= sensorID.capacity,
-              calibratedAt.timeIntervalSinceReferenceDate.isFinite else { return nil }
+            zeroCounts != loadedCounts, referenceKg > 0, referenceKg <= sensorID.capacity,
+            calibratedAt.timeIntervalSinceReferenceDate.isFinite
+        else { return nil }
         self.deviceID = deviceID
         self.sensorID = sensorID
         self.zeroCounts = zeroCounts
@@ -160,14 +167,16 @@ public struct LoadCellCalibration: Codable, Equatable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        guard let calibration = try Self(
-            deviceID: container.decode(String.self, forKey: .deviceID),
-            sensorID: container.decode(LoadCellID.self, forKey: .sensorID),
-            zeroCounts: container.decode(Int.self, forKey: .zeroCounts),
-            loadedCounts: container.decode(Int.self, forKey: .loadedCounts),
-            referenceKg: container.decode(Double.self, forKey: .referenceKg),
-            calibratedAt: container.decode(Date.self, forKey: .calibratedAt)
-        ) else {
+        guard
+            let calibration = try Self(
+                deviceID: container.decode(String.self, forKey: .deviceID),
+                sensorID: container.decode(LoadCellID.self, forKey: .sensorID),
+                zeroCounts: container.decode(Int.self, forKey: .zeroCounts),
+                loadedCounts: container.decode(Int.self, forKey: .loadedCounts),
+                referenceKg: container.decode(Double.self, forKey: .referenceKg),
+                calibratedAt: container.decode(Date.self, forKey: .calibratedAt)
+            )
+        else {
             throw DecodingError.dataCorrupted(.init(codingPath: container.codingPath, debugDescription: "Invalid load cell calibration."))
         }
         self = calibration
@@ -193,13 +202,15 @@ public struct LoadCellCalibration: Codable, Equatable, Sendable {
         dashboard: Dashboard?, sensor: LoadCellID, disconnected: Bool, now: Date = .now
     ) -> LoadCellReading? {
         guard let dashboard, let sample = dashboard.latest,
-              dashboard.source == .measured, dashboard.deviceID == "roof-01",
-              sample.source == .measured, sample.deviceID == dashboard.deviceID,
-              !disconnected, !dashboard.stale,
-              (0...600).contains(now.timeIntervalSince(sample.observedAt)),
-              SensorCatalog.sensorState(dashboard, sensorID: sensor.rawValue).showsValue,
-              let value = SensorCatalog.metrics(for: .measured).first(where: { $0.sensorID == sensor.rawValue && $0.key == "counts" })?.value(in: sample),
-              let counts = Int(exactly: value), isCalibrationCounts(counts) else { return nil }
+            dashboard.source == .measured, dashboard.deviceID == "roof-01",
+            sample.source == .measured, sample.deviceID == dashboard.deviceID,
+            !disconnected, !dashboard.stale,
+            (0...600).contains(now.timeIntervalSince(sample.observedAt)),
+            SensorCatalog.sensorState(dashboard, sensorID: sensor.rawValue).showsValue,
+            let value = SensorCatalog.metrics(for: .measured).first(where: { $0.sensorID == sensor.rawValue && $0.key == "counts" })?.value(
+                in: sample),
+            let counts = Int(exactly: value), isCalibrationCounts(counts)
+        else { return nil }
         return LoadCellReading(counts: counts, observedAt: sample.observedAt)
     }
 }

@@ -74,47 +74,54 @@ public struct WeatherOutlook: Sendable {
 
         // Day-only responses can identify a later fair-weather day but cannot identify when snow stops.
         let lastHourlyEnd = hours.last?.time
-        let firstSnowDay = firstSnow == nil ? forecastDays.first { day in
-            guard (day.snowfallCm ?? 0) > 0 else { return false }
-            guard let lastHourlyEnd else { return true }
-            return day.date > today && Self.dayExtendsPastHourlyCoverage(day.date, lastHourlyEnd)
-        } : nil
-        let snowEnd = firstSnow?.end ?? firstSnowDay.flatMap {
-            Self.localTime($0.date, hour: 0)?.addingTimeInterval(24 * Self.hour)
-        }
+        let firstSnowDay =
+            firstSnow == nil
+            ? forecastDays.first { day in
+                guard (day.snowfallCm ?? 0) > 0 else { return false }
+                guard let lastHourlyEnd else { return true }
+                return day.date > today && Self.dayExtendsPastHourlyCoverage(day.date, lastHourlyEnd)
+            } : nil
+        let snowEnd =
+            firstSnow?.end
+            ?? firstSnowDay.flatMap {
+                Self.localTime($0.date, hour: 0)?.addingTimeInterval(24 * Self.hour)
+            }
 
         let missingSnowBeforeForecast = hours.prefix(firstSnowIndex ?? hours.count)
             .contains { $0.snowfallCm == nil }
-        let missingDailyForecast = firstSnow == nil && forecastDays.contains { day in
-            let isBeforeFirstSnowDay = firstSnowDay.map { day.date < $0.date } ?? true
-            return isBeforeFirstSnowDay && day.snowfallCm == nil &&
-                Self.dayExtendsPastHourlyCoverage(day.date, lastHourlyEnd)
-        }
+        let missingDailyForecast =
+            firstSnow == nil
+            && forecastDays.contains { day in
+                let isBeforeFirstSnowDay = firstSnowDay.map { day.date < $0.date } ?? true
+                return isBeforeFirstSnowDay && day.snowfallCm == nil && Self.dayExtendsPastHourlyCoverage(day.date, lastHourlyEnd)
+            }
         let candidateWindows = Self.removalWindows(
             hours: hours, now: now, snowEnd: snowEnd, status: forecast.status
         )
 
         hourlyTotal = Self.period(hours[...])
         dailyTotal = Self.total(forecastDays.map(\.snowfallCm))
-        periods = range == .next24Hours
+        periods =
+            range == .next24Hours
             ? stride(from: 0, to: hours.count, by: 3).compactMap {
                 Self.period(hours[$0..<min($0 + 3, hours.count)])
             }
             : []
         nextSnow = firstSnow
         nextSnowDay = firstSnowDay
-        continues = firstSnow.map { period in
-            planningHours.contains {
-                $0.time == period.end.addingTimeInterval(Self.hour) && ($0.snowfallCm ?? 0) > 0
-            }
-        } ?? false
+        continues =
+            firstSnow.map { period in
+                planningHours.contains {
+                    $0.time == period.end.addingTimeInterval(Self.hour) && ($0.snowfallCm ?? 0) > 0
+                }
+            } ?? false
         incomplete = hours.contains { $0.snowfallCm == nil }
-        snowUncertain = missingSnowBeforeForecast || missingDailyForecast ||
-            (hours.isEmpty && forecastDays.isEmpty)
+        snowUncertain = missingSnowBeforeForecast || missingDailyForecast || (hours.isEmpty && forecastDays.isEmpty)
         windows = candidateWindows
         days = forecastDays.map { day in
-            Self.outlook(for: day, windows: candidateWindows.filter { $0.localDate == day.date },
-                         hours: hours, now: now, today: today, snowEnd: snowEnd, status: forecast.status)
+            Self.outlook(
+                for: day, windows: candidateWindows.filter { $0.localDate == day.date },
+                hours: hours, now: now, today: today, snowEnd: snowEnd, status: forecast.status)
         }
     }
 
@@ -126,9 +133,10 @@ public struct WeatherOutlook: Sendable {
     public static func localTime(_ date: String, hour: Int) -> Date? {
         let parts = date.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
-        return japanCalendar.date(from: DateComponents(
-            year: parts[0], month: parts[1], day: parts[2], hour: hour
-        ))
+        return japanCalendar.date(
+            from: DateComponents(
+                year: parts[0], month: parts[1], day: parts[2], hour: hour
+            ))
     }
 
     private enum Condition {
@@ -144,8 +152,9 @@ public struct WeatherOutlook: Sendable {
     }
 
     private static func condition(_ hour: WeatherHour) -> Condition {
-        condition(code: hour.weatherCode, snowfall: hour.snowfallCm,
-                  probability: hour.precipitationProbabilityPercent, gust: hour.windGustMS)
+        condition(
+            code: hour.weatherCode, snowfall: hour.snowfallCm,
+            probability: hour.precipitationProbabilityPercent, gust: hour.windGustMS)
     }
 
     private static func total(_ values: [Double?]) -> Double? {
@@ -156,8 +165,9 @@ public struct WeatherOutlook: Sendable {
 
     private static func period(_ hours: ArraySlice<WeatherHour>) -> SnowPeriod? {
         guard let first = hours.first, let last = hours.last else { return nil }
-        return SnowPeriod(start: first.time.addingTimeInterval(-hour), end: last.time,
-                          snowfall: total(hours.map(\.snowfallCm)))
+        return SnowPeriod(
+            start: first.time.addingTimeInterval(-hour), end: last.time,
+            snowfall: total(hours.map(\.snowfallCm)))
     }
 
     private static func dayExtendsPastHourlyCoverage(_ day: String, _ lastHourlyEnd: Date?) -> Bool {
@@ -174,13 +184,16 @@ public struct WeatherOutlook: Sendable {
             let start = forecastHour.time.addingTimeInterval(-hour)
             let localHour = japanCalendar.component(.hour, from: start)
             guard start >= snowEnd, start >= now,
-                  (daylightStartHour..<daylightEndHour).contains(localHour),
-                  condition(forecastHour) == .calm else { continue }
+                (daylightStartHour..<daylightEndHour).contains(localHour),
+                condition(forecastHour) == .calm
+            else { continue }
             if let previous = windows.indices.last, windows[previous].end == start {
                 windows[previous].end = forecastHour.time
             } else {
-                windows.append(RemovalWindow(start: start, end: forecastHour.time,
-                                             localDate: localDate(start)))
+                windows.append(
+                    RemovalWindow(
+                        start: start, end: forecastHour.time,
+                        localDate: localDate(start)))
             }
         }
         return windows
@@ -196,16 +209,18 @@ public struct WeatherOutlook: Sendable {
         } else if !windows.isEmpty {
             result = .candidate
         } else if let daylightStart = localTime(day.date, hour: daylightStartHour),
-                  let daylightEnd = localTime(day.date, hour: daylightEndHour) {
+            let daylightEnd = localTime(day.date, hour: daylightEndHour)
+        {
             let nextHour = Date(timeIntervalSince1970: ceil(now.timeIntervalSince1970 / hour) * hour)
             let remainingStart = max(daylightStart, nextHour)
             let daylightHours = hours.filter { $0.time > remainingStart && $0.time <= daylightEnd }
             if Double(daylightHours.count) == max(0, daylightEnd.timeIntervalSince(remainingStart) / hour) {
                 result = daylightHours.contains { condition($0) == .unknown } ? .unknown : .none
             } else {
-                let dailyCondition = condition(code: day.weatherCode, snowfall: day.snowfallCm,
-                                               probability: day.precipitationProbabilityPercent,
-                                               gust: day.windGustMaxMS)
+                let dailyCondition = condition(
+                    code: day.weatherCode, snowfall: day.snowfallCm,
+                    probability: day.precipitationProbabilityPercent,
+                    gust: day.windGustMaxMS)
                 if day.date > today, let snowEnd, daylightStart >= snowEnd, dailyCondition == .calm {
                     result = .dailyCandidate
                 } else {

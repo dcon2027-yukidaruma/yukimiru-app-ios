@@ -124,7 +124,7 @@ final class RoofSceneView: UIView {
             NSLayoutConstraint.activate([
                 placeholder.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
                 placeholder.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-                placeholder.centerYAnchor.constraint(equalTo: centerYAnchor)
+                placeholder.centerYAnchor.constraint(equalTo: centerYAnchor),
             ])
             return
         }
@@ -143,7 +143,7 @@ final class RoofSceneView: UIView {
             sceneView.topAnchor.constraint(equalTo: topAnchor),
             sceneView.leadingAnchor.constraint(equalTo: leadingAnchor),
             sceneView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            sceneView.bottomAnchor.constraint(equalTo: bottomAnchor)
+            sceneView.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
 
         let scene = SCNScene()
@@ -152,10 +152,14 @@ final class RoofSceneView: UIView {
         scene.rootNode.addChildNode(snow)
         scene.rootNode.addChildNode(camera)
         scene.rootNode.addChildNode(light(.ambient, .white, intensity: 440))
-        scene.rootNode.addChildNode(light(.directional, UIColor(red: 1, green: 0.97, blue: 0.91, alpha: 1),
-                                         intensity: 735, position: SCNVector3(-9, 13, 8), castsShadow: true))
-        scene.rootNode.addChildNode(light(.directional, UIColor(red: 0.82, green: 0.91, blue: 1, alpha: 1),
-                                         intensity: 350, position: SCNVector3(8, 5, -11)))
+        scene.rootNode.addChildNode(
+            light(
+                .directional, UIColor(red: 1, green: 0.97, blue: 0.91, alpha: 1),
+                intensity: 735, position: SCNVector3(-9, 13, 8), castsShadow: true))
+        scene.rootNode.addChildNode(
+            light(
+                .directional, UIColor(red: 0.82, green: 0.91, blue: 1, alpha: 1),
+                intensity: 350, position: SCNVector3(8, 5, -11)))
         let optics = SCNCamera()
         optics.fieldOfView = 37
         optics.zNear = 0.1
@@ -172,8 +176,10 @@ final class RoofSceneView: UIView {
         setUpToolbar()
     }
 
-    private func light(_ type: SCNLight.LightType, _ color: UIColor, intensity: CGFloat,
-                       position: SCNVector3 = SCNVector3Zero, castsShadow: Bool = false) -> SCNNode {
+    private func light(
+        _ type: SCNLight.LightType, _ color: UIColor, intensity: CGFloat,
+        position: SCNVector3 = SCNVector3Zero, castsShadow: Bool = false
+    ) -> SCNNode {
         let light = SCNLight()
         light.type = type
         light.color = color
@@ -204,7 +210,7 @@ final class RoofSceneView: UIView {
             toolbar.centerXAnchor.constraint(equalTo: centerXAnchor),
             toolbar.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
             toolbar.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 8),
-            toolbar.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8)
+            toolbar.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8),
         ])
 
         let closer = cameraButton(icon: "plus", label: "拡大", identifier: "roof.camera.zoomIn") { $0.orbit.zoom(by: 0.86) }
@@ -221,20 +227,24 @@ final class RoofSceneView: UIView {
             style.preferredSymbolConfigurationForImage = .init(textStyle: .caption2)
             view.configuration = style
         }
-        view.menu = UIMenu(title: "視点の回転", children: Direction.allCases.map { direction in
-            UIAction(title: direction.title, image: UIImage(systemName: direction.icon)) { [weak self] _ in
-                guard let self else { return }
-                direction.rotate(&orbit)
-                setCameraPosition()
-            }
-        })
+        view.menu = UIMenu(
+            title: "視点の回転",
+            children: Direction.allCases.map { direction in
+                UIAction(title: direction.title, image: UIImage(systemName: direction.icon)) { [weak self] _ in
+                    guard let self else { return }
+                    direction.rotate(&orbit)
+                    setCameraPosition()
+                }
+            })
         view.showsMenuAsPrimaryAction = true
         [closer, farther, reset, view].forEach(toolbar.addArrangedSubview)
         updateAppearance()
     }
 
-    private func cameraButton(icon: String, label: String, identifier: String,
-                              action: ((RoofSceneView) -> Void)? = nil) -> UIButton {
+    private func cameraButton(
+        icon: String, label: String, identifier: String,
+        action: ((RoofSceneView) -> Void)? = nil
+    ) -> UIButton {
         var style = UIButton.Configuration.plain()
         style.image = UIImage(systemName: icon)
         style.baseForegroundColor = .label
@@ -245,24 +255,28 @@ final class RoofSceneView: UIView {
         button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         button.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         if let action {
-            button.addAction(UIAction { [weak self] _ in
-                guard let self else { return }
-                action(self)
-                setCameraPosition()
-            }, for: .primaryActionTriggered)
+            button.addAction(
+                UIAction { [weak self] _ in
+                    guard let self else { return }
+                    action(self)
+                    setCameraPosition()
+                }, for: .primaryActionTriggered)
         }
         return button
     }
 
     private func updateAppearance() {
         let dark = traitCollection.userInterfaceStyle == .dark
-        let colors: [CGColor] = dark ? [
-            UIColor(red: 0.20, green: 0.27, blue: 0.31, alpha: 1).cgColor,
-            UIColor(red: 0.10, green: 0.16, blue: 0.20, alpha: 1).cgColor
-        ] : [
-            UIColor(red: 0.96, green: 0.98, blue: 0.98, alpha: 1).cgColor,
-            UIColor(red: 0.90, green: 0.94, blue: 0.95, alpha: 1).cgColor
-        ]
+        let colors: [CGColor] =
+            dark
+            ? [
+                UIColor(red: 0.20, green: 0.27, blue: 0.31, alpha: 1).cgColor,
+                UIColor(red: 0.10, green: 0.16, blue: 0.20, alpha: 1).cgColor,
+            ]
+            : [
+                UIColor(red: 0.96, green: 0.98, blue: 0.98, alpha: 1).cgColor,
+                UIColor(red: 0.90, green: 0.94, blue: 0.95, alpha: 1).cgColor,
+            ]
         (layer as? CAGradientLayer)?.colors = colors
         layer.borderColor = UIColor.separator.resolvedColor(with: traitCollection).cgColor
         toolbar.layer.borderColor = layer.borderColor

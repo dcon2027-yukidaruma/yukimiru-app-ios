@@ -108,6 +108,7 @@ final class DashboardViewController: UIViewController {
     private func setUpLayout() {
         sourcePicker.translatesAutoresizingMaskIntoConstraints = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.accessibilityIdentifier = "overview.scroll"
         scroll.alwaysBounceVertical = true
         scroll.keyboardDismissMode = .interactive
         scroll.refreshControl = refreshControl
@@ -205,9 +206,12 @@ final class DashboardViewController: UIViewController {
     }
 
     private func observeAppActivity() {
-        NotificationCenter.default.addObserver(self, selector: #selector(startUpdates), name: UIApplication.didBecomeActiveNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(stopUpdates), name: UIApplication.didEnterBackgroundNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(renderDashboard), name: UIContentSizeCategory.didChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(startUpdates), name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(stopUpdates), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(renderDashboard), name: UIContentSizeCategory.didChangeNotification, object: nil)
     }
 
     private func configureSelection() {
@@ -448,12 +452,14 @@ final class DashboardViewController: UIViewController {
         sensorReadings.isHidden = highlights.isHidden
         if !highlights.isHidden {
             highlights.update(dashboard: dashboard, sample: isSample, showingPreviousReading: previous)
-            sensorReadings.update(dashboard: dashboard, source: source, sample: isSample, showingPreviousReading: previous, calibration: calibration)
+            sensorReadings.update(
+                dashboard: dashboard, source: source, sample: isSample, showingPreviousReading: previous, calibration: calibration)
         }
     }
 
     private func renderRoof(loading: Bool, outdated: Bool) {
-        let reference = isSample
+        let reference =
+            isSample
             ? SnowDepthCalibration(
                 deviceID: DemoData.deviceID,
                 source: .simulation,
@@ -477,17 +483,21 @@ final class DashboardViewController: UIViewController {
 
         DashboardContent.clear(roofFacts)
         roofFacts.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
-        roofFacts.addArrangedSubview(DashboardContent.measurement("積雪深", value: loading ? "―" : strings.label, unit: depth.depthCm == nil ? nil : "cm", prominent: true))
+        roofFacts.addArrangedSubview(
+            DashboardContent.measurement(
+                "積雪深", value: loading ? "―" : strings.label, unit: depth.depthCm == nil ? nil : "cm", prominent: true))
         roofFacts.addArrangedSubview(removalFact)
         var depthDetail = strings.detail
         if depth.status == .outOfRange, let distance = depth.distanceCm, let reference,
-           SensorCatalog.formatted(distance, digits: 2) == SensorCatalog.formatted(reference.referenceDistanceCm, digits: 2) {
+            SensorCatalog.formatted(distance, digits: 2) == SensorCatalog.formatted(reference.referenceDistanceCm, digits: 2)
+        {
             depthDetail = depthDetail.map { $0 + "差は0.01 cm未満です。" }
         }
         roofDetails.text = loading ? nil : depthDetail
         roofDetails.isHidden = roofDetails.text == nil
         let calibratedLoads = source == .measured && LoadCellID.allCases.allSatisfy { calibration.loadCellCalibration(for: $0) != nil }
-        recommendationCaveat.text = calibratedLoads
+        recommendationCaveat.text =
+            calibratedLoads
             ? "荷重から除雪の必要性を判定する基準は設定されていません。"
             : "荷重センサーが未校正のため、除雪の必要性は判定できません。"
         recommendationCaveat.isHidden = isSample

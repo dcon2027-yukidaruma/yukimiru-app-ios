@@ -7,6 +7,7 @@ let package = Package(
     products: [.library(name: "YukimiruCore", targets: ["YukimiruCore"])],
     targets: [
         .target(name: "YukimiruCore"),
-        .testTarget(name: "YukimiruCoreTests", dependencies: ["YukimiruCore"])
+        .testTarget(name: "YukimiruCoreTests", dependencies: ["YukimiruCore"]),
+        .testTarget(name: "YukimiruIntegrationTests", dependencies: ["YukimiruCore"]),
     ]
 )

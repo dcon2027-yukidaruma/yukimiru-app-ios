@@ -5,10 +5,21 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		B2000000000000000000000A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000009 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000008;
+			remoteInfo = Yukimiru;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		A10000000000000000000001 /* Yukimiru.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Yukimiru.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Config/Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000012 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/App.xcconfig; sourceTree = "<group>"; };
+		B20000000000000000000001 /* YukimiruUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = YukimiruUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -22,10 +33,16 @@
 			path = Sources/YukimiruCore;
 			sourceTree = "<group>";
 		};
+		B20000000000000000000002 /* YukimiruUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests/YukimiruUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		A10000000000000000000005 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B20000000000000000000004 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -34,13 +51,14 @@
 			children = (
 				A10000000000000000000003 /* YukimiruApp */,
 				A10000000000000000000004 /* YukimiruCore */,
+				B20000000000000000000002 /* YukimiruUITests */,
 				A10000000000000000000002 /* Info.plist */,
 				A10000000000000000000012 /* App.xcconfig */,
 				A10000000000000000000007 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		A10000000000000000000007 /* Products */ = {isa = PBXGroup; children = (A10000000000000000000001 /* Yukimiru.app */,); name = Products; sourceTree = "<group>"; };
+		A10000000000000000000007 /* Products */ = {isa = PBXGroup; children = (A10000000000000000000001 /* Yukimiru.app */, B20000000000000000000001 /* YukimiruUITests.xctest */,); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -63,6 +81,22 @@
 			productReference = A10000000000000000000001 /* Yukimiru.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B20000000000000000000006 /* YukimiruUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B20000000000000000000009 /* Build configuration list for PBXNativeTarget "YukimiruUITests" */;
+			buildPhases = (
+				B20000000000000000000003 /* Sources */,
+				B20000000000000000000004 /* Frameworks */,
+				B20000000000000000000005 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = (B2000000000000000000000B /* PBXTargetDependency */,);
+			fileSystemSynchronizedGroups = (B20000000000000000000002 /* YukimiruUITests */,);
+			name = YukimiruUITests;
+			productName = YukimiruUITests;
+			productReference = B20000000000000000000001 /* YukimiruUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -72,7 +106,13 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 2730;
-				TargetAttributes = { A10000000000000000000008 = { CreatedOnToolsVersion = 16.0; }; };
+				TargetAttributes = {
+					A10000000000000000000008 = { CreatedOnToolsVersion = 16.0; };
+					B20000000000000000000006 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = A10000000000000000000008;
+					};
+				};
 			};
 			buildConfigurationList = A1000000000000000000000D /* Build configuration list for PBXProject "Yukimiru" */;
 			developmentRegion = ja;
@@ -83,17 +123,27 @@
 			productRefGroup = A10000000000000000000007 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (A10000000000000000000008 /* Yukimiru */,);
+			targets = (A10000000000000000000008 /* Yukimiru */, B20000000000000000000006 /* YukimiruUITests */,);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		A1000000000000000000000C /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B20000000000000000000005 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A1000000000000000000000B /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B20000000000000000000003 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B2000000000000000000000B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000008 /* Yukimiru */;
+			targetProxy = B2000000000000000000000A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A1000000000000000000000E /* Debug */ = {
@@ -133,6 +183,34 @@
 			buildSettings = {};
 			name = Release;
 		};
+		B20000000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iy0306.yukimiru.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Yukimiru;
+			};
+			name = Debug;
+		};
+		B20000000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iy0306.yukimiru.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Yukimiru;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -147,6 +225,12 @@
 			buildConfigurations = (A1000000000000000000000E /* Debug */, A1000000000000000000000F /* Release */,);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
+		};
+		B20000000000000000000009 /* Build configuration list for PBXNativeTarget "YukimiruUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (B20000000000000000000007 /* Debug */, B20000000000000000000008 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
 	};

@@ -10,19 +10,19 @@ final class TutorialViewController: UIViewController {
     private static let steps: [Step] = [
         .init(
             title: "概要",
-            icon: "house",
+            icon: "NavigationOverview",
             description: "屋根雪の3D表示や最新の計測値、降雪・除雪の見通しを確認できます。上部のタブで実測とデモ・再生を切り替えられます。"
         ),
         .init(
             title: "履歴",
-            icon: "chart.line.uptrend.xyaxis",
+            icon: "NavigationHistory",
             description: "項目や期間を選んで、過去の計測値の推移をグラフや一覧で確認できます。"
         ),
         .init(
             title: "設定",
-            icon: "gearshape",
+            icon: "NavigationSettings",
             description: "積雪深を推定するための、雪がないときの基準距離を設定できます。荷重センサーの校正やデータの出典も確認できます。"
-        )
+        ),
     ]
 
     private let heading = UILabel()
@@ -36,8 +36,7 @@ final class TutorialViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = AppTheme.surface
 
-        icon.preferredSymbolConfiguration = .init(pointSize: 32, weight: .medium)
-        icon.tintColor = AppTheme.accent
+        icon.tintColor = AppTheme.brandAccent
         icon.contentMode = .scaleAspectFit
         icon.isAccessibilityElement = false
         icon.heightAnchor.constraint(equalToConstant: 44).isActive = true
@@ -56,11 +55,12 @@ final class TutorialViewController: UIViewController {
         progress.currentPageIndicatorTintColor = AppTheme.accent
         progress.pageIndicatorTintColor = AppTheme.border
         progress.accessibilityLabel = "使い方のページ"
-        progress.addAction(UIAction { [weak self] _ in
-            guard let self else { return }
-            index = progress.currentPage
-            updateStep()
-        }, for: .valueChanged)
+        progress.addAction(
+            UIAction { [weak self] _ in
+                guard let self else { return }
+                index = progress.currentPage
+                updateStep()
+            }, for: .valueChanged)
 
         var nextConfiguration = UIButton.Configuration.filled()
         nextConfiguration.baseBackgroundColor = AppTheme.accent
@@ -98,7 +98,7 @@ final class TutorialViewController: UIViewController {
             elements.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -24),
             elements.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 18),
             elements.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -16),
-            elements.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -48)
+            elements.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -48),
         ])
         updateStep()
     }
@@ -115,7 +115,7 @@ final class TutorialViewController: UIViewController {
 
     private func updateStep() {
         let step = Self.steps[index]
-        icon.image = UIImage(systemName: step.icon)
+        icon.image = UIImage(named: step.icon)
         heading.text = step.title
         descriptionLabel.text = step.description
         progress.currentPage = index

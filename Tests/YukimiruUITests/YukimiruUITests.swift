@@ -1,0 +1,191 @@
+import XCTest
+
+@MainActor
+final class YukimiruUITests: XCTestCase {
+    func testFirstLaunchGuideCanBeCompletedAndReopened() {
+        let app = launch()
+        let next = app.buttons["次へ"]
+        XCTAssertTrue(next.waitForExistence(timeout: 8))
+        XCTAssertTrue(text(startingWith: "屋根雪の3D表示や最新の計測値", in: app).exists)
+
+        next.tap()
+        XCTAssertTrue(text(startingWith: "項目や期間を選んで", in: app).waitForExistence(timeout: 5))
+        next.tap()
+        XCTAssertTrue(text(startingWith: "積雪深を推定するため", in: app).waitForExistence(timeout: 5))
+        app.buttons["完了"].tap()
+
+        app.terminate()
+        app.launch()
+        let help = app.buttons["使い方"]
+        XCTAssertTrue(help.waitForExistence(timeout: 8))
+        XCTAssertFalse(next.exists)
+        help.tap()
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        app.buttons["閉じる"].tap()
+        XCTAssertTrue(app.staticTexts["屋根雪のようす"].waitForExistence(timeout: 5))
+    }
+
+    func testSampleForecastAndAttributionOpenOnSettingsTab() {
+        let app = launchAndDismissGuide()
+        let measured = app.buttons["実測"]
+        XCTAssertTrue(measured.isSelected)
+        XCTAssertTrue(text(startingWith: "気温、-5.4", in: app).waitForExistence(timeout: 8))
+        app.buttons["デモ・再生"].tap()
+        let roof = app.descendants(matching: .any)["roof.scene"].firstMatch
+        XCTAssertTrue(roof.waitForExistence(timeout: 8))
+        XCTAssertEqual(roof.value as? String, "積雪深 48 センチメートル")
+        capture("Overview on iPhone")
+
+        let overview = app.scrollViews["overview.scroll"]
+        let hourlyChart = app.staticTexts["3時間ごとの予想降雪量（cm）"]
+        reveal(hourlyChart, in: overview)
+        let sevenDays = app.buttons["7日間"]
+        reveal(sevenDays, in: overview, towardTop: true)
+        sevenDays.tap()
+        XCTAssertTrue(sevenDays.isSelected)
+        XCTAssertTrue(app.staticTexts["日付"].waitForExistence(timeout: 5))
+
+        let attribution = app.buttons["気象データの出典"]
+        reveal(attribution, in: overview)
+        attribution.tap()
+        let sources = app.navigationBars["データの出典"]
+        XCTAssertTrue(sources.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.tabBars.buttons["設定"].isSelected)
+        XCTAssertTrue(app.descendants(matching: .any)["Open-Meteo"].firstMatch.exists)
+
+        sources.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["積雪深の設定"].waitForExistence(timeout: 5))
+    }
+
+    func testHistoryFiltersAndPagesKeepSampleSourceAcrossTabs() {
+        let app = launchAndDismissGuide()
+        app.buttons["デモ・再生"].tap()
+        app.tabBars.buttons["履歴"].tap()
+        XCTAssertTrue(app.staticTexts["計測の履歴"].waitForExistence(timeout: 8))
+        let mode = app.buttons["表示データ"]
+        XCTAssertEqual(mode.value as? String, "サンプルデータ")
+
+        app.buttons["グラフの項目"].tap()
+        tapMenuItem("気温・湿度 / 湿度", in: app)
+        XCTAssertEqual(app.buttons["グラフの項目"].value as? String, "気温・湿度 / 湿度")
+
+        let history = app.scrollViews["history.scroll"]
+        let start = app.buttons["開始日"]
+        reveal(start, in: history)
+        start.tap()
+        let datePicker = app.navigationBars["開始日"]
+        XCTAssertTrue(datePicker.waitForExistence(timeout: 5))
+        datePicker.buttons["決定"].tap()
+        let clearDates = app.buttons["期間を解除"]
+        reveal(clearDates, in: history)
+        XCTAssertNotEqual(start.value as? String, "指定なし")
+        clearDates.tap()
+        XCTAssertEqual(start.value as? String, "指定なし")
+
+        let next = app.buttons["次へ"]
+        reveal(next, in: history)
+        next.tap()
+        let count = app.staticTexts["26–49 / 49件"]
+        reveal(count, in: history)
+        XCTAssertTrue(count.isHittable)
+
+        // Paging returns to the section heading, while revealing the count scrolls back to the footer.
+        let filter = app.buttons["取得状態"]
+        reveal(filter, in: history, towardTop: true)
+        filter.tap()
+        tapMenuItem("欠測", in: app)
+        XCTAssertTrue(app.staticTexts["該当する記録がありません。"].waitForExistence(timeout: 8))
+
+        mode.tap()
+        tapMenuItem("再生データ", in: app)
+        app.tabBars.buttons["概要"].tap()
+        XCTAssertEqual(app.buttons["表示データ"].value as? String, "再生データ")
+        XCTAssertTrue(text(startingWith: "気温、-3.2", in: app).waitForExistence(timeout: 8))
+        app.buttons["実測"].tap()
+        XCTAssertTrue(text(startingWith: "気温、-5.4", in: app).waitForExistence(timeout: 8))
+    }
+
+    func testSettingsSaveAndRestoreMeasuredReferenceDistance() {
+        let app = launchAndDismissGuide()
+        app.tabBars.buttons["設定"].tap()
+        let field = app.textFields["settings.roof.measured.distance"]
+        let settings = app.scrollViews["settings.scroll"]
+        reveal(field, in: settings)
+        field.tap()
+        field.typeText("150")
+        let keyboardDone = app.buttons["完了"]
+        XCTAssertTrue(keyboardDone.waitForExistence(timeout: 5))
+        keyboardDone.tap()
+
+        let save = app.buttons["settings.roof.measured.save"]
+        reveal(save, in: settings)
+        save.tap()
+        XCTAssertTrue(text(startingWith: "センサーの向き（鉛直下向き）と基準距離を確認し", in: app).waitForExistence(timeout: 5))
+
+        let confirmation = app.buttons["settings.roof.measured.confirmation"]
+        reveal(confirmation, in: settings, towardTop: true)
+        confirmation.tap()
+        XCTAssertEqual(confirmation.value as? String, "確認済み")
+        reveal(save, in: settings)
+        save.tap()
+        XCTAssertTrue(app.staticTexts["設定を保存しました。次回計測から反映します。"].waitForExistence(timeout: 5))
+
+        app.terminate()
+        app.launch()
+        let settingsTab = app.tabBars.buttons["設定"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 8))
+        settingsTab.tap()
+        reveal(field, in: settings)
+        XCTAssertEqual(field.value as? String, "150")
+    }
+
+    private func launch() -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["YUKIMIRU_UI_TEST_SESSION"] = UUID().uuidString
+        app.launchArguments += ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
+        app.launch()
+        return app
+    }
+
+    private func launchAndDismissGuide() -> XCUIApplication {
+        let app = launch()
+        let close = app.buttons["閉じる"]
+        XCTAssertTrue(close.waitForExistence(timeout: 8))
+        close.tap()
+        XCTAssertTrue(app.buttons["実測"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    private func text(startingWith prefix: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    private func tapMenuItem(_ title: String, in app: XCUIApplication) {
+        let item = app.descendants(matching: .any)[title].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.tap()
+    }
+
+    private func capture(_ title: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = title
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func reveal(
+        _ element: XCUIElement, in scroll: XCUIElement, towardTop: Bool = false,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertTrue(scroll.waitForExistence(timeout: 8), file: file, line: line)
+        for _ in 0..<8 {
+            if element.isHittable { return }
+            // Keep the drag at the scroll margin so the roof's gesture recognizers do not claim it.
+            let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: towardTop ? 0.23 : 0.82))
+            let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: towardTop ? 0.82 : 0.23))
+            start.press(forDuration: 0.01, thenDragTo: end)
+        }
+        XCTAssertTrue(element.isHittable, "Could not reveal \(element)", file: file, line: line)
+    }
+}

@@ -20,7 +20,7 @@ final class SourcePickerView: UIView {
 
         let columns = UIStackView(arrangedSubviews: [
             makeTab(title: "デモ・再生", button: demoButton, underline: demoUnderline, source: .simulation),
-            makeTab(title: "実測", button: measuredButton, underline: measuredUnderline, source: .measured)
+            makeTab(title: "実測", button: measuredButton, underline: measuredUnderline, source: .measured),
         ])
         columns.distribution = .fillEqually
 
@@ -74,7 +74,7 @@ final class SourcePickerView: UIView {
             layout.leadingAnchor.constraint(equalTo: leadingAnchor),
             layout.trailingAnchor.constraint(equalTo: trailingAnchor),
             layout.topAnchor.constraint(equalTo: topAnchor),
-            layout.bottomAnchor.constraint(equalTo: bottomAnchor)
+            layout.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
         setSelection(source: source, demoMode: demoMode)
     }
@@ -91,11 +91,12 @@ final class SourcePickerView: UIView {
         sampleNote.isHidden = demoMode != .sample
         modeButton.configuration?.title = demoMode.title
         modeButton.accessibilityValue = demoMode.title
-        modeButton.menu = UIMenu(children: DemoMode.allCases.map { mode in
-            UIAction(title: mode.title, state: mode == demoMode ? .on : .off) { [weak self] _ in
-                self?.select(source: .simulation, demoMode: mode)
-            }
-        })
+        modeButton.menu = UIMenu(
+            children: DemoMode.allCases.map { mode in
+                UIAction(title: mode.title, state: mode == demoMode ? .on : .off) { [weak self] _ in
+                    self?.select(source: .simulation, demoMode: mode)
+                }
+            })
     }
 
     private func makeTab(title: String, button: UIButton, underline: UIView, source: ReadingSource) -> UIView {
@@ -105,10 +106,11 @@ final class SourcePickerView: UIView {
         configuration.contentInsets = .init(top: 10, leading: 4, bottom: 10, trailing: 4)
         button.configuration = configuration
         button.titleLabel?.adjustsFontForContentSizeCategory = true
-        button.addAction(UIAction { [weak self] _ in
-            guard let self else { return }
-            select(source: source, demoMode: demoMode)
-        }, for: .touchUpInside)
+        button.addAction(
+            UIAction { [weak self] _ in
+                guard let self else { return }
+                select(source: source, demoMode: demoMode)
+            }, for: .touchUpInside)
         underline.backgroundColor = AppTheme.accent
         underline.isUserInteractionEnabled = false
         for item in [button, underline] {
@@ -124,7 +126,7 @@ final class SourcePickerView: UIView {
             underline.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             underline.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             underline.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            underline.heightAnchor.constraint(equalToConstant: 3)
+            underline.heightAnchor.constraint(equalToConstant: 3),
         ])
         return container
     }

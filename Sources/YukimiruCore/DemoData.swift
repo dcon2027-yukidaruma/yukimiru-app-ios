@@ -31,30 +31,44 @@ public enum DemoData {
                 observedAt: now.addingTimeInterval(-Double(48 - index) * hour / 2),
                 source: .simulation,
                 readings: [
-                    "am2302": Reading(status: "ok", values: [
-                        "temperature_c": .number(-2 + sin(step / 5) * 2),
-                        "humidity_percent": .number(82 + cos(step / 6) * 5),
-                    ]),
-                    "ds18b20": Reading(status: "ok", values: [
-                        "temperature_c": .number(-1.8 + sin(step / 7)),
-                    ]),
-                    "hc_sr04": Reading(status: "ok", values: [
-                        "distance_cm": .number(roofReferenceDistanceCM - depth),
-                    ]),
-                    "hx711_10kg": Reading(status: "ok", values: [
-                        "load_kg": .number((depth * 10).rounded() / 100),
-                    ]),
-                    "hx711_5kg": Reading(status: "ok", values: [
-                        "load_kg": .number((depth * 5).rounded() / 100),
-                    ]),
-                    "uart": Reading(status: "ok", values: [
-                        "distance_mm": .number(1_200 - step * 5),
-                    ]),
-                    "ads1115": Reading(status: "ok", values: [
-                        "bend_1": .object(["volts": .number(1.25 + step * 0.008)]),
-                        "bend_2": .object(["volts": .number(1.08 + step * 0.006)]),
-                        "rpr_220": .object(["volts": .number(2.1 + step * 0.009)]),
-                    ]),
+                    "am2302": Reading(
+                        status: "ok",
+                        values: [
+                            "temperature_c": .number(-2 + sin(step / 5) * 2),
+                            "humidity_percent": .number(82 + cos(step / 6) * 5),
+                        ]),
+                    "ds18b20": Reading(
+                        status: "ok",
+                        values: [
+                            "temperature_c": .number(-1.8 + sin(step / 7))
+                        ]),
+                    "hc_sr04": Reading(
+                        status: "ok",
+                        values: [
+                            "distance_cm": .number(roofReferenceDistanceCM - depth)
+                        ]),
+                    "hx711_10kg": Reading(
+                        status: "ok",
+                        values: [
+                            "load_kg": .number((depth * 10).rounded() / 100)
+                        ]),
+                    "hx711_5kg": Reading(
+                        status: "ok",
+                        values: [
+                            "load_kg": .number((depth * 5).rounded() / 100)
+                        ]),
+                    "uart": Reading(
+                        status: "ok",
+                        values: [
+                            "distance_mm": .number(1_200 - step * 5)
+                        ]),
+                    "ads1115": Reading(
+                        status: "ok",
+                        values: [
+                            "bend_1": .object(["volts": .number(1.25 + step * 0.008)]),
+                            "bend_2": .object(["volts": .number(1.08 + step * 0.006)]),
+                            "rpr_220": .object(["volts": .number(2.1 + step * 0.009)]),
+                        ]),
                 ]
             )
         }
@@ -94,26 +108,28 @@ public enum DemoData {
 
                 let end = time + hour
                 guard end > currentTime else { continue }
-                futureHours.append(WeatherHour(
-                    time: Date(timeIntervalSince1970: end),
-                    weatherCode: snowy ? 73 : 2,
-                    temperatureC: snowy ? -2 : 1,
-                    snowfallCm: snow,
-                    precipitationProbabilityPercent: snowy ? 85 : 10,
-                    windGustMS: snowy ? 6.2 : 3.4
-                ))
+                futureHours.append(
+                    WeatherHour(
+                        time: Date(timeIntervalSince1970: end),
+                        weatherCode: snowy ? 73 : 2,
+                        temperatureC: snowy ? -2 : 1,
+                        snowfallCm: snow,
+                        precipitationProbabilityPercent: snowy ? 85 : 10,
+                        windGustMS: snowy ? 6.2 : 3.4
+                    ))
             }
 
             let snowy = snowyHourCount > 0
-            days.append(WeatherDay(
-                date: Date(timeIntervalSince1970: start).formatted(dateFormat),
-                weatherCode: snowy ? 73 : 2,
-                temperatureMinC: snowy ? -2 : 1,
-                temperatureMaxC: snowyHourCount == 24 ? -2 : 1,
-                snowfallCm: (dailySnowfall * 10).rounded() / 10,
-                precipitationProbabilityPercent: snowy ? 85 : 10,
-                windGustMaxMS: snowy ? 6.2 : 3.4
-            ))
+            days.append(
+                WeatherDay(
+                    date: Date(timeIntervalSince1970: start).formatted(dateFormat),
+                    weatherCode: snowy ? 73 : 2,
+                    temperatureMinC: snowy ? -2 : 1,
+                    temperatureMaxC: snowyHourCount == 24 ? -2 : 1,
+                    snowfallCm: (dailySnowfall * 10).rounded() / 10,
+                    precipitationProbabilityPercent: snowy ? 85 : 10,
+                    windGustMaxMS: snowy ? 6.2 : 3.4
+                ))
         }
 
         return WeatherForecast(

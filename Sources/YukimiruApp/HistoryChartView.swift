@@ -43,7 +43,8 @@ final class HistoryChartView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext(), let limits,
-              let first = points.first?.date, let last = points.last?.date else { return }
+            let first = points.first?.date, let last = points.last?.date
+        else { return }
 
         let attributes: [NSAttributedString.Key: Any] = [
             .font: UIFont.preferredFont(forTextStyle: .caption1),
@@ -53,8 +54,9 @@ final class HistoryChartView: UIView {
         let maxLabel = NSAttributedString(string: SensorCatalog.formatted(limits.upperBound, digits: digits), attributes: attributes)
         let verticalMargin = max(18, ceil(maxLabel.size().height / 2) + 5)
         let plotLeft = min(ceil(max(minLabel.size().width, maxLabel.size().width)) + 11, bounds.width * 0.55)
-        let plot = CGRect(x: plotLeft + 4, y: verticalMargin,
-                          width: bounds.width - plotLeft - 9, height: bounds.height - 2 * verticalMargin)
+        let plot = CGRect(
+            x: plotLeft + 4, y: verticalMargin,
+            width: bounds.width - plotLeft - 9, height: bounds.height - 2 * verticalMargin)
         guard plot.width > 0, plot.height > 0 else { return }
 
         let flat = limits.lowerBound == limits.upperBound
@@ -69,8 +71,9 @@ final class HistoryChartView: UIView {
 
         func drawLabel(_ label: NSAttributedString, at y: CGFloat) {
             let height = label.size().height
-            label.draw(with: CGRect(x: 0, y: y - height / 2, width: plotLeft, height: height),
-                       options: [.truncatesLastVisibleLine, .usesLineFragmentOrigin], context: nil)
+            label.draw(
+                with: CGRect(x: 0, y: y - height / 2, width: plotLeft, height: height),
+                options: [.truncatesLastVisibleLine, .usesLineFragmentOrigin], context: nil)
         }
         drawLabel(maxLabel, at: flat ? plot.midY : plot.minY)
         if !flat { drawLabel(minLabel, at: plot.maxY) }
@@ -94,8 +97,10 @@ final class HistoryChartView: UIView {
             } else {
                 line.move(to: position)
             }
-            dots.addEllipse(in: CGRect(x: position.x - radius, y: position.y - radius,
-                                       width: radius * 2, height: radius * 2))
+            dots.addEllipse(
+                in: CGRect(
+                    x: position.x - radius, y: position.y - radius,
+                    width: radius * 2, height: radius * 2))
             connected = true
         }
 

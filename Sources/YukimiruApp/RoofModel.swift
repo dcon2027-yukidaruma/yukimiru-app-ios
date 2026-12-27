@@ -18,10 +18,13 @@ enum RoofModel {
         let roof = material(68, 96, 113)
 
         @discardableResult
-        func box(_ material: SCNMaterial, _ width: Float, _ height: Float, _ length: Float,
-                 at center: SCNVector3, in parent: SCNNode? = nil) -> SCNNode {
-            let geometry = SCNBox(width: CGFloat(width), height: CGFloat(height), length: CGFloat(length),
-                                  chamferRadius: 0)
+        func box(
+            _ material: SCNMaterial, _ width: Float, _ height: Float, _ length: Float,
+            at center: SCNVector3, in parent: SCNNode? = nil
+        ) -> SCNNode {
+            let geometry = SCNBox(
+                width: CGFloat(width), height: CGFloat(height), length: CGFloat(length),
+                chamferRadius: 0)
             geometry.materials = [material]
             let node = SCNNode(geometry: geometry)
             node.position = center
@@ -59,8 +62,9 @@ enum RoofModel {
             let pitch = atan2(rise, halfWidth)
             let boardWidth = hypot(halfWidth, rise)
             let thickness: Float = 0.18
-            let center = SCNVector3(sign * (halfWidth / 2 - sin(pitch) * thickness / 2),
-                                    (ridgeHeight + eaveHeight) / 2 - cos(pitch) * thickness / 2, 0)
+            let center = SCNVector3(
+                sign * (halfWidth / 2 - sin(pitch) * thickness / 2),
+                (ridgeHeight + eaveHeight) / 2 - cos(pitch) * thickness / 2, 0)
             let board = box(roof, boardWidth, thickness, 2 * halfLength, at: center)
             board.eulerAngles.z = -sign * pitch
             box(frame, 0.16, 0.15, 2 * halfLength, at: SCNVector3(sign * halfWidth, eaveHeight - 0.075, 0))
@@ -83,7 +87,8 @@ enum RoofModel {
             // Rotate the trim and mullions as a unit for the two side walls.
             let window = SCNNode()
             window.position = center
-            window.eulerAngles.y = side
+            window.eulerAngles.y =
+                side
                 ? (center.x > 0 ? .pi / 2 : -.pi / 2)
                 : (center.z > 0 ? 0 : .pi)
             house.addChildNode(window)
@@ -161,7 +166,7 @@ enum RoofModel {
             let start = UInt16(positions.count)
             positions += [
                 SCNVector3(a.x, base(a.x), a.y), SCNVector3(a.x, surface(a.x, a.y), a.y),
-                SCNVector3(b.x, base(b.x), b.y), SCNVector3(b.x, surface(b.x, b.y), b.y)
+                SCNVector3(b.x, base(b.x), b.y), SCNVector3(b.x, surface(b.x, b.y), b.y),
             ]
             normals += Array(repeating: normal, count: 4)
             indices += [start, start + 1, start + 2, start + 2, start + 1, start + 3]
@@ -180,8 +185,9 @@ enum RoofModel {
             addEdge(from: SIMD2(x0, -halfLength), to: SIMD2(x1, -halfLength), normal: SCNVector3(0, 0, -1))
         }
 
-        let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: positions), SCNGeometrySource(normals: normals)],
-                                   elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
+        let geometry = SCNGeometry(
+            sources: [SCNGeometrySource(vertices: positions), SCNGeometrySource(normals: normals)],
+            elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
         geometry.materials = [material(244, 250, 255)]
         return geometry
     }

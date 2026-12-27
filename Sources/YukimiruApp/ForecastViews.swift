@@ -53,7 +53,8 @@ final class SnowOutlookView: UIView {
 
     func refreshLiveClock(now: Date = .now) {
         guard let forecast, !failed, forecast.status != .unavailable,
-              forecast.provider != "サンプルデータ", abs(now.timeIntervalSince(self.now)) >= 60 else { return }
+            forecast.provider != "サンプルデータ", abs(now.timeIntervalSince(self.now)) >= 60
+        else { return }
         update(forecast: forecast, now: now)
     }
 
@@ -64,7 +65,8 @@ final class SnowOutlookView: UIView {
     private func render() {
         ForecastStyle.clear(content)
         let region = forecast?.location ?? "新潟県長岡市周辺"
-        let basis = forecast?.provider == "サンプルデータ"
+        let basis =
+            forecast?.provider == "サンプルデータ"
             ? "サンプルの気象予報をもとにした目安"
             : "気象予報をもとにした目安"
         forecastDescription.text = "\(region) · \(basis)"
@@ -93,18 +95,20 @@ final class SnowOutlookView: UIView {
 
     private func summary(_ outlook: WeatherOutlook, range: WeatherOutlook.Range, stale: Bool) -> UIView {
         let total = range == .next24Hours ? outlook.hourlyTotal?.snowfall : outlook.dailyTotal
-        let totalMetric = metric("予想降雪量", value: "\(ForecastStyle.snowAmount(total)) cm",
-                                 valueStyle: .title2, valueColor: ForecastStyle.snowInk)
+        let totalMetric = metric(
+            "予想降雪量", value: "\(ForecastStyle.snowAmount(total)) cm",
+            valueStyle: .title2, valueColor: ForecastStyle.snowInk)
         let firstLabel = outlook.snowUncertain ? "確認できる降雪予想" : "最初の降雪予想"
         let firstSnow: UIView
         if let period = outlook.nextSnow {
-            firstSnow = metric(firstLabel,
-                               value: ForecastStyle.period(period.start, period.end) +
-                                   (outlook.continues ? " 以降も降雪" : ""),
-                               detail: "\(ForecastStyle.snowAmount(period.snowfall)) cm")
+            firstSnow = metric(
+                firstLabel,
+                value: ForecastStyle.period(period.start, period.end) + (outlook.continues ? " 以降も降雪" : ""),
+                detail: "\(ForecastStyle.snowAmount(period.snowfall)) cm")
         } else if let day = outlook.nextSnowDay {
-            firstSnow = metric(firstLabel, value: ForecastStyle.date(day.date),
-                               detail: "\(ForecastStyle.snowAmount(day.snowfallCm)) cm")
+            firstSnow = metric(
+                firstLabel, value: ForecastStyle.date(day.date),
+                detail: "\(ForecastStyle.snowAmount(day.snowfallCm)) cm")
         } else {
             firstSnow = metric(firstLabel, value: outlook.snowUncertain ? "不明" : "降雪なし")
         }
@@ -113,11 +117,13 @@ final class SnowOutlookView: UIView {
         if stale {
             candidate = metric("次の除雪候補", value: "更新待ち")
         } else if let window = outlook.windows.first {
-            candidate = metric("次の除雪候補", value: ForecastStyle.period(window.start, window.end),
-                               valueColor: AppTheme.accent)
+            candidate = metric(
+                "次の除雪候補", value: ForecastStyle.period(window.start, window.end),
+                valueColor: AppTheme.accent)
         } else if let day = outlook.nextDay {
-            candidate = metric("次の除雪候補", value: ForecastStyle.date(day.forecast.date),
-                               valueColor: AppTheme.accent, detail: "時間帯未確定")
+            candidate = metric(
+                "次の除雪候補", value: ForecastStyle.date(day.forecast.date),
+                valueColor: AppTheme.accent, detail: "時間帯未確定")
         } else {
             candidate = metric("次の除雪候補", value: outlook.snowUncertain ? "不明" : "候補なし")
         }
@@ -154,8 +160,10 @@ final class SnowOutlookView: UIView {
             return ForecastStyle.message("時間別の降雪予測を取得できませんでした。")
         }
         let chart = ForecastStyle.stack(spacing: 6)
-        chart.addArrangedSubview(ForecastStyle.label("3時間ごとの予想降雪量（cm）", style: .caption1,
-                                                   color: AppTheme.secondaryText))
+        chart.addArrangedSubview(
+            ForecastStyle.label(
+                "3時間ごとの予想降雪量（cm）", style: .caption1,
+                color: AppTheme.secondaryText))
         let maximum = max(1, outlook.periods.compactMap(\.snowfall).max() ?? 0)
         if traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
             for period in outlook.periods {
@@ -176,8 +184,9 @@ final class SnowOutlookView: UIView {
                 let bar = ForecastBar(value: period.snowfall, maximum: maximum, vertical: true)
                 bar.heightAnchor.constraint(equalToConstant: 55).isActive = true
                 column.addArrangedSubview(bar)
-                let day = ForecastStyle.label(ForecastStyle.shortDate.string(from: period.start),
-                                              style: .caption2, color: AppTheme.secondaryText)
+                let day = ForecastStyle.label(
+                    ForecastStyle.shortDate.string(from: period.start),
+                    style: .caption2, color: AppTheme.secondaryText)
                 day.textAlignment = .center
                 column.addArrangedSubview(day)
                 let hour = ForecastStyle.label(ForecastStyle.hour.string(from: period.start), style: .caption2)
@@ -191,8 +200,10 @@ final class SnowOutlookView: UIView {
             chart.addArrangedSubview(bars)
         }
         if outlook.incomplete {
-            chart.addArrangedSubview(ForecastStyle.label("一部の時間帯が欠測しています。", style: .caption1,
-                                                       color: AppTheme.secondaryText))
+            chart.addArrangedSubview(
+                ForecastStyle.label(
+                    "一部の時間帯が欠測しています。", style: .caption1,
+                    color: AppTheme.secondaryText))
         }
         return chart
     }
@@ -204,11 +215,12 @@ final class SnowOutlookView: UIView {
         let rows = ForecastStyle.stack(spacing: 7)
         let accessibilityLayout = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
         if !accessibilityLayout {
-            rows.addArrangedSubview(dailyRow(
-                date: ForecastStyle.label("日付", style: .caption1, color: AppTheme.secondaryText),
-                amount: ForecastStyle.label("予想降雪量", style: .caption1, color: AppTheme.secondaryText),
-                status: ForecastStyle.label("除雪候補", style: .caption1, color: AppTheme.secondaryText)
-            ))
+            rows.addArrangedSubview(
+                dailyRow(
+                    date: ForecastStyle.label("日付", style: .caption1, color: AppTheme.secondaryText),
+                    amount: ForecastStyle.label("予想降雪量", style: .caption1, color: AppTheme.secondaryText),
+                    status: ForecastStyle.label("除雪候補", style: .caption1, color: AppTheme.secondaryText)
+                ))
         }
         let maximum = max(1, outlook.days.compactMap { $0.forecast.snowfallCm }.max() ?? 0)
         for day in outlook.days {
@@ -278,8 +290,10 @@ final class SnowRemovalRecommendationView: UIView {
         let stack = ForecastStyle.stack(spacing: 10)
         stack.addArrangedSubview(ForecastStyle.heading("除雪日時の提案（DL試作）"))
         stack.addArrangedSubview(subtitle)
-        stack.addArrangedSubview(ForecastStyle.label("実雪での精度は未検証", style: .footnote,
-                                                    weight: .semibold, color: AppTheme.warning))
+        stack.addArrangedSubview(
+            ForecastStyle.label(
+                "実雪での精度は未検証", style: .footnote,
+                weight: .semibold, color: AppTheme.warning))
 
         let fieldTitle = "受け板の積雪質量の目安（kg）"
         editor.addArrangedSubview(ForecastStyle.label(fieldTitle, style: .subheadline))
@@ -344,10 +358,11 @@ final class SnowRemovalRecommendationView: UIView {
             result.addArrangedSubview(ForecastStyle.message("再生データでは除雪日時の提案を利用できません。"))
         } else if failed {
             result.addArrangedSubview(ForecastStyle.message("除雪日時の提案を取得できませんでした。"))
-            result.addArrangedSubview(ForecastStyle.button("再試行", style: .bordered()) { [weak self] in
-                guard let self else { return }
-                request(threshold)
-            })
+            result.addArrangedSubview(
+                ForecastStyle.button("再試行", style: .bordered()) { [weak self] in
+                    guard let self else { return }
+                    request(threshold)
+                })
         } else if let recommendation {
             render(recommendation)
         } else {
@@ -371,7 +386,8 @@ final class SnowRemovalRecommendationView: UIView {
         let decimalSeparator = Locale.current.decimalSeparator ?? "."
         let decimalPoint = normalized.replacingOccurrences(of: decimalSeparator, with: ".")
         guard let number = Double(decimalPoint), (0.01...15).contains(number),
-              abs(number * 100 - (number * 100).rounded()) < 0.000_001 else {
+            abs(number * 100 - (number * 100).rounded()) < 0.000_001
+        else {
             validation.text = "0.01〜15 kgの範囲で小数第2位まで入力してください。"
             validation.isHidden = false
             return
@@ -390,20 +406,24 @@ final class SnowRemovalRecommendationView: UIView {
     private func render(_ recommendation: SnowRemovalRecommendation) {
         result.addArrangedSubview(ForecastStyle.label(summary(recommendation), style: .subheadline))
         if let candidate = recommendation.candidate {
-            result.addArrangedSubview(ForecastStyle.label(
-                ForecastStyle.period(candidate.start, candidate.end), style: .title3,
-                weight: .bold, color: AppTheme.accent
-            ))
+            result.addArrangedSubview(
+                ForecastStyle.label(
+                    ForecastStyle.period(candidate.start, candidate.end), style: .title3,
+                    weight: .bold, color: AppTheme.accent
+                ))
         }
         if let reference = recommendation.weatherReference {
-            result.addArrangedSubview(ForecastStyle.label(
-                "天候の参考枠　\(ForecastStyle.period(reference.start, reference.end))", style: .footnote
-            ))
+            result.addArrangedSubview(
+                ForecastStyle.label(
+                    "天候の参考枠　\(ForecastStyle.period(reference.start, reference.end))", style: .footnote
+                ))
         }
         if recommendation.status != .unavailable {
             let appliedThreshold = Self.formatThreshold(threshold)
-            result.addArrangedSubview(ForecastStyle.label("適用した目安 \(appliedThreshold) kg", style: .footnote,
-                                                        color: AppTheme.secondaryText))
+            result.addArrangedSubview(
+                ForecastStyle.label(
+                    "適用した目安 \(appliedThreshold) kg", style: .footnote,
+                    color: AppTheme.secondaryText))
         }
         if !recommendation.slots.isEmpty {
             details.addArrangedSubview(slots(recommendation))
@@ -439,10 +459,11 @@ final class SnowRemovalRecommendationView: UIView {
         let stack = ForecastStyle.stack(spacing: 6)
         stack.addArrangedSubview(ForecastStyle.heading("時間帯ごとの推奨度", style: .subheadline))
         if let asOf = recommendation.asOf {
-            stack.addArrangedSubview(ForecastStyle.label(
-                "サンプルの基準時刻 \(ForecastStyle.timestamp.string(from: asOf)) JST",
-                style: .caption1, color: AppTheme.secondaryText
-            ))
+            stack.addArrangedSubview(
+                ForecastStyle.label(
+                    "サンプルの基準時刻 \(ForecastStyle.timestamp.string(from: asOf)) JST",
+                    style: .caption1, color: AppTheme.secondaryText
+                ))
         }
         for slot in recommendation.slots {
             let time = ForecastStyle.period(slot.start, slot.end)
@@ -464,14 +485,16 @@ final class SnowRemovalRecommendationView: UIView {
     private func reading(_ latest: RecommendationReading) -> UIView {
         let stack = ForecastStyle.stack(spacing: 5)
         stack.addArrangedSubview(ForecastStyle.heading("最新の入力値", style: .subheadline))
-        stack.addArrangedSubview(ForecastStyle.label("\(ForecastStyle.timestamp.string(from: latest.observedAt)) JST",
-                                                   style: .caption1, color: AppTheme.secondaryText))
+        stack.addArrangedSubview(
+            ForecastStyle.label(
+                "\(ForecastStyle.timestamp.string(from: latest.observedAt)) JST",
+                style: .caption1, color: AppTheme.secondaryText))
         let rows = [
             ("積雪の質量", latest.snowMassKg, "kg", 3),
             ("距離", latest.distanceCm, "cm", 1),
             ("プローブ温度", latest.probeTemperatureC, "℃", 1),
             ("気温", latest.airTemperatureC, "℃", 1),
-            ("湿度", latest.humidityPercent, "%RH", 1)
+            ("湿度", latest.humidityPercent, "%RH", 1),
         ]
         for (title, reading, unit, digits) in rows {
             let value = reading.map { "\(ForecastStyle.amount($0, digits: digits)) \(unit)" } ?? "未取得"
@@ -546,7 +569,7 @@ private enum ForecastStyle {
             child.topAnchor.constraint(equalTo: parent.topAnchor, constant: inset),
             child.leadingAnchor.constraint(equalTo: parent.leadingAnchor, constant: inset),
             child.trailingAnchor.constraint(equalTo: parent.trailingAnchor, constant: -inset),
-            child.bottomAnchor.constraint(equalTo: parent.bottomAnchor, constant: -inset)
+            child.bottomAnchor.constraint(equalTo: parent.bottomAnchor, constant: -inset),
         ])
     }
 
@@ -645,15 +668,18 @@ private final class ForecastBar: UIView {
         }
         if let value {
             let ratio = min(max(value / maximum, 0), 1)
-            let size = vertical
+            let size =
+                vertical
                 ? CGSize(width: track.width * 0.64, height: track.height * ratio)
                 : CGSize(width: track.width * ratio, height: track.height)
             if size.width > 0, size.height > 0 {
                 let x = vertical ? track.midX - size.width / 2 : track.minX
                 let y = vertical ? track.maxY - size.height : track.minY
                 ForecastStyle.snowFill.setFill()
-                UIBezierPath(roundedRect: CGRect(origin: CGPoint(x: x, y: y), size: size),
-                             cornerRadius: 2).fill()
+                UIBezierPath(
+                    roundedRect: CGRect(origin: CGPoint(x: x, y: y), size: size),
+                    cornerRadius: 2
+                ).fill()
             }
         } else {
             context.saveGState()

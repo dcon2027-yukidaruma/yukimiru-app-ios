@@ -14,7 +14,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
         window.tintColor = AppTheme.accent
-        window.rootViewController = YukimiruTabBarController()
+        #if DEBUG && targetEnvironment(simulator)
+            window.rootViewController = UITestEnvironment.makeRootController() ?? YukimiruTabBarController()
+        #else
+            window.rootViewController = YukimiruTabBarController()
+        #endif
         window.makeKeyAndVisible()
         self.window = window
     }
@@ -26,15 +30,16 @@ final class YukimiruTabBarController: UITabBarController {
     }
 
     private static let tourPreference = "yukimiru-first-visit-tour-v1"
+    private let preferences: UserDefaults
     private let dashboard: DashboardViewController
     private let history: HistoryViewController
     private let settings: SettingsViewController
 
-    init() {
-        let api = YukimiruAPI()
-        let calibration = CalibrationStore()
+    init(api: YukimiruAPI = YukimiruAPI(), preferences: UserDefaults = .standard) {
+        self.preferences = preferences
+        let calibration = CalibrationStore(defaults: preferences, deviceID: api.deviceID)
         dashboard = DashboardViewController(api: api, source: .measured, calibration: calibration)
-        history = HistoryViewController(api: api, source: .measured)
+        history = HistoryViewController(api: api, source: .measured, calibration: calibration)
         settings = SettingsViewController(api: api, calibration: calibration)
         super.init(nibName: nil, bundle: nil)
     }
@@ -49,12 +54,12 @@ final class YukimiruTabBarController: UITabBarController {
         appearance.backgroundColor = AppTheme.surface
         tabBar.standardAppearance = appearance
         tabBar.scrollEdgeAppearance = appearance
-        tabBar.tintColor = AppTheme.accent
+        tabBar.tintColor = AppTheme.brandAccent
 
         viewControllers = [
-            navigation(for: dashboard, label: "概要", icon: "house", selectedIcon: "house.fill"),
-            navigation(for: history, label: "履歴", icon: "chart.line.uptrend.xyaxis", selectedIcon: "chart.xyaxis.line"),
-            navigation(for: settings, label: "設定", icon: "gearshape", selectedIcon: "gearshape.fill")
+            navigation(for: dashboard, label: "概要", icon: "NavigationOverview", selectedIcon: "NavigationOverviewSelected"),
+            navigation(for: history, label: "履歴", icon: "NavigationHistory", selectedIcon: "NavigationHistorySelected"),
+            navigation(for: settings, label: "設定", icon: "NavigationSettings", selectedIcon: "NavigationSettingsSelected"),
         ]
         dashboard.onSourceChanged = { [weak self] source, mode in self?.setSource(source, demoMode: mode) }
         history.onSourceChanged = { [weak self] source, mode in self?.setSource(source, demoMode: mode) }
@@ -67,8 +72,8 @@ final class YukimiruTabBarController: UITabBarController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        guard !UserDefaults.standard.bool(forKey: Self.tourPreference) else { return }
-        UserDefaults.standard.set(true, forKey: Self.tourPreference)
+        guard !preferences.bool(forKey: Self.tourPreference) else { return }
+        preferences.set(true, forKey: Self.tourPreference)
         showTour()
     }
 
@@ -93,8 +98,8 @@ final class YukimiruTabBarController: UITabBarController {
         let navigation = UINavigationController(rootViewController: controller)
         navigation.tabBarItem = UITabBarItem(
             title: label,
-            image: UIImage(systemName: icon),
-            selectedImage: UIImage(systemName: selectedIcon)
+            image: UIImage(named: icon),
+            selectedImage: UIImage(named: selectedIcon)
         )
         let appearance = UINavigationBarAppearance()
         appearance.configureWithOpaqueBackground()
@@ -105,14 +110,13 @@ final class YukimiruTabBarController: UITabBarController {
     }
 
     private func brandView() -> UIView {
-        let icon = UIImageView(image: UIImage(systemName: "snowflake"))
-        icon.preferredSymbolConfiguration = .init(textStyle: .headline)
+        let icon = UIImageView(image: UIImage(named: "BrandSnowflake"))
         icon.contentMode = .scaleAspectFit
-        icon.tintColor = AppTheme.accent
+        icon.tintColor = AppTheme.brandAccent
 
         let name = UILabel()
         name.text = "ユキミル"
-        name.textColor = AppTheme.accent
+        name.textColor = AppTheme.brandText
         name.font = .preferredFont(forTextStyle: .headline)
         name.adjustsFontForContentSizeCategory = true
 

@@ -26,6 +26,7 @@ final class SettingsViewController: UIViewController {
         view.tintColor = AppTheme.accent
 
         scrollView.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.accessibilityIdentifier = "settings.scroll"
         scrollView.keyboardDismissMode = .interactive
         scrollView.contentInsetAdjustmentBehavior = .never
         scrollView.refreshControl = refreshControl
@@ -102,24 +103,27 @@ final class SettingsViewController: UIViewController {
         attribution.spacing = 16
         if showHeading { attribution.addArrangedSubview(SettingsUI.heading("データの出典")) }
         attribution.addArrangedSubview(attributionGroup("実測", "Raspberry Piに接続したセンサーから取得した測定値です。"))
-        attribution.addArrangedSubview(attributionGroup(
-            "デモ・再生",
-            "校正済みの状態を想定したサンプルです。再生データを選ぶと、エミュレーターで生成したデータや再生した計測データを表示します。"
-        ))
-        attribution.addArrangedSubview(attributionGroup(
-            "降雪・除雪の見通し",
-            "Open-Meteoの長岡市周辺の予報を実測・再生データで利用し、降雪量と気象条件による除雪候補に加工しています。",
-            links: [
-                ("Open-Meteo", "https://open-meteo.com/"),
-                ("気象データのライセンス（CC BY 4.0）", "https://creativecommons.org/licenses/by/4.0/"),
-                ("提供元データと利用条件", "https://open-meteo.com/en/license"),
-            ]
-        ))
-        attribution.addArrangedSubview(attributionGroup(
-            "除雪候補の目安",
-            "降雪後の日中の穏やかな時間帯を抽出します。サンプルデータでは架空の降雪・気象条件を使用します。荷重や現地の安全性は判定に含まれません。",
-            links: [("新潟県の除雪作業時の注意事項", "https://www.pref.niigata.lg.jp/site/chiikiseisaku/191025zikoboushi.html")]
-        ))
+        attribution.addArrangedSubview(
+            attributionGroup(
+                "デモ・再生",
+                "校正済みの状態を想定したサンプルです。再生データを選ぶと、エミュレーターで生成したデータや再生した計測データを表示します。"
+            ))
+        attribution.addArrangedSubview(
+            attributionGroup(
+                "降雪・除雪の見通し",
+                "Open-Meteoの長岡市周辺の予報を実測・再生データで利用し、降雪量と気象条件による除雪候補に加工しています。",
+                links: [
+                    ("Open-Meteo", "https://open-meteo.com/"),
+                    ("気象データのライセンス（CC BY 4.0）", "https://creativecommons.org/licenses/by/4.0/"),
+                    ("提供元データと利用条件", "https://open-meteo.com/en/license"),
+                ]
+            ))
+        attribution.addArrangedSubview(
+            attributionGroup(
+                "除雪候補の目安",
+                "降雪後の日中の穏やかな時間帯を抽出します。サンプルデータでは架空の降雪・気象条件を使用します。荷重や現地の安全性は判定に含まれません。",
+                links: [("新潟県の除雪作業時の注意事項", "https://www.pref.niigata.lg.jp/site/chiikiseisaku/191025zikoboushi.html")]
+            ))
         attribution.addArrangedSubview(attributionGroup("気象観測履歴", "未連携"))
         return attribution
     }
@@ -208,7 +212,7 @@ private final class DataSourcesViewController: UIViewController {
             content.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -16),
             content.topAnchor.constraint(equalTo: guide.topAnchor, constant: 20),
             content.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -24),
-            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -32)
+            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -32),
         ])
     }
 }
@@ -540,10 +544,11 @@ private final class LoadCellSettingsForm: SettingsForm {
         captureLoaded.accessibilityIdentifier = "\(identifier).captureLoaded"
         rows.addArrangedSubview(captureLoaded)
 
-        zero.addAction(UIAction { [weak self] _ in
-            self?.zeroCapturedAt = nil
-            self?.refreshCurrentReading()
-        }, for: .editingChanged)
+        zero.addAction(
+            UIAction { [weak self] _ in
+                self?.zeroCapturedAt = nil
+                self?.refreshCurrentReading()
+            }, for: .editingChanged)
         for field in [zero, weight, loaded].compactMap({ $0 }) {
             field.addAction(UIAction { [weak self] _ in self?.showFeedback(nil) }, for: .editingChanged)
         }
@@ -651,10 +656,12 @@ private final class LoadCellSettingsForm: SettingsForm {
             showFeedback("無荷重時と荷重時で異なる計測値を入力してください。", isError: true, focus: loaded)
             return
         }
-        guard let saved = LoadCellCalibration(
-            sensorID: sensor, zeroCounts: zeroCounts, loadedCounts: loadedCounts,
-            referenceKg: referenceKg, calibratedAt: clock.now
-        ) else { return }
+        guard
+            let saved = LoadCellCalibration(
+                sensorID: sensor, zeroCounts: zeroCounts, loadedCounts: loadedCounts,
+                referenceKg: referenceKg, calibratedAt: clock.now
+            )
+        else { return }
         store.setLoadCellCalibration(saved, for: sensor)
         endEditing(true)
         loadForm()

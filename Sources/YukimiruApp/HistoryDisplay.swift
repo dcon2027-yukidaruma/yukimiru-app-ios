@@ -40,9 +40,10 @@ struct HistoryDisplay {
         records = snapshot.records.map { calibrated($0, using: calibration) }
         total = snapshot.buckets.reduce(0) { $0 + $1.count }
         valid = snapshot.buckets.reduce(0) { $0 + $1.valid }
-        filtered = rawFilter.map { filter in
-            snapshot.buckets.reduce(0) { $0 + ($1.states[filter.rawValue] ?? 0) }
-        } ?? total
+        filtered =
+            rawFilter.map { filter in
+                snapshot.buckets.reduce(0) { $0 + ($1.states[filter.rawValue] ?? 0) }
+            } ?? total
         page = snapshot.page
         latestAt = snapshot.latestAt
         serverTime = snapshot.serverTime
@@ -61,9 +62,11 @@ struct HistoryDisplay {
             .filter { HistoryDate.contains($0.observedAt, startDay: selection.startDay, endDay: selection.endDay) }
             .sorted { $0.observedAt < $1.observedAt }
         let all = sorted.map { sample in
-            calibrated(HistoryRecord(date: sample.observedAt, value: metric.value(in: sample),
-                                     state: metric.state(in: sample, demo: demo),
-                                     error: sample.readings[metric.sensorID]?.error), using: calibration)
+            calibrated(
+                HistoryRecord(
+                    date: sample.observedAt, value: metric.value(in: sample),
+                    state: metric.state(in: sample, demo: demo),
+                    error: sample.readings[metric.sensorID]?.error), using: calibration)
         }
         let filtered = all.reversed().filter { selection.state == nil || $0.state == selection.state }
         let currentPage = min(page, max(0, (filtered.count - 1) / Self.pageSize))

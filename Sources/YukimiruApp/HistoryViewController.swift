@@ -74,10 +74,10 @@ final class HistoryViewController: UIViewController {
     private let recordCount = HistoryUI.label(style: .footnote, color: AppTheme.secondaryText)
     private let showLatest = HistoryUI.button("最新の記録を反映して先頭へ")
 
-    init(api: YukimiruAPI, source: ReadingSource) {
+    init(api: YukimiruAPI, source: ReadingSource, calibration: CalibrationStore) {
         self.api = api
         self.source = source
-        self.calibrationStore = CalibrationStore(deviceID: api.deviceID)
+        self.calibrationStore = calibration
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -147,8 +147,9 @@ final class HistoryViewController: UIViewController {
     }
 
     private var selection: HistorySelection {
-        HistorySelection(metricID: selectedMetric.id, startDay: startDate.map(HistoryDate.day),
-                         endDay: endDate.map(HistoryDate.day), state: stateFilter)
+        HistorySelection(
+            metricID: selectedMetric.id, startDay: startDate.map(HistoryDate.day),
+            endDay: endDate.map(HistoryDate.day), state: stateFilter)
     }
 
     private var serverSelection: HistorySelection {
@@ -181,6 +182,7 @@ final class HistoryViewController: UIViewController {
         view.backgroundColor = AppTheme.surface
         sourcePicker.translatesAutoresizingMaskIntoConstraints = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.accessibilityIdentifier = "history.scroll"
         scroll.alwaysBounceVertical = true
         scroll.refreshControl = refreshControl
         content.translatesAutoresizingMaskIntoConstraints = false
@@ -277,10 +279,11 @@ final class HistoryViewController: UIViewController {
             self?.onSourceChanged?(source, mode)
         }
         refreshControl.addTarget(self, action: #selector(refresh), for: .valueChanged)
-        retry.addAction(UIAction { [weak self] _ in
-            guard let self else { return }
-            fetch(failedOperation ?? .refresh)
-        }, for: .touchUpInside)
+        retry.addAction(
+            UIAction { [weak self] _ in
+                guard let self else { return }
+                fetch(failedOperation ?? .refresh)
+            }, for: .touchUpInside)
         metricButton.showsMenuAsPrimaryAction = true
         stateButton.showsMenuAsPrimaryAction = true
         pagesButton.showsMenuAsPrimaryAction = true
@@ -288,23 +291,27 @@ final class HistoryViewController: UIViewController {
         pagesButton.accessibilityLabel = "ページを選択"
         startButton.addAction(UIAction { [weak self] _ in self?.chooseDate(start: true) }, for: .touchUpInside)
         endButton.addAction(UIAction { [weak self] _ in self?.chooseDate(start: false) }, for: .touchUpInside)
-        clearDates.addAction(UIAction { [weak self] _ in
-            self?.startDate = nil
-            self?.endDate = nil
-            self?.resetSelection()
-        }, for: .touchUpInside)
-        previousPage.addAction(UIAction { [weak self] _ in
-            guard let self, let display else { return }
-            openPage(display.page - 1)
-        }, for: .touchUpInside)
-        nextPage.addAction(UIAction { [weak self] _ in
-            guard let self, let display else { return }
-            openPage(display.page + 1)
-        }, for: .touchUpInside)
-        showLatest.addAction(UIAction { [weak self] _ in
-            self?.fetch(.reload)
-            self?.scrollToRecords()
-        }, for: .touchUpInside)
+        clearDates.addAction(
+            UIAction { [weak self] _ in
+                self?.startDate = nil
+                self?.endDate = nil
+                self?.resetSelection()
+            }, for: .touchUpInside)
+        previousPage.addAction(
+            UIAction { [weak self] _ in
+                guard let self, let display else { return }
+                openPage(display.page - 1)
+            }, for: .touchUpInside)
+        nextPage.addAction(
+            UIAction { [weak self] _ in
+                guard let self, let display else { return }
+                openPage(display.page + 1)
+            }, for: .touchUpInside)
+        showLatest.addAction(
+            UIAction { [weak self] _ in
+                self?.fetch(.reload)
+                self?.scrollToRecords()
+            }, for: .touchUpInside)
     }
 
     private func updateAppearance() {
@@ -320,19 +327,21 @@ final class HistoryViewController: UIViewController {
         activeCalibration = calibration(for: selectedMetric)
         HistoryUI.setTitle(displayMetric(for: selectedMetric).title, for: metricButton)
         metricButton.accessibilityValue = displayMetric(for: selectedMetric).title
-        metricButton.menu = UIMenu(children: availableMetrics.map { metric in
-            UIAction(title: displayMetric(for: metric).title, state: metric.id == selectedMetric.id ? .on : .off) {
-                [weak self] _ in
-                self?.metricID = metric.id
-                self?.resetSelection(reuseLegacy: true)
-            }
-        })
-        stateButton.menu = UIMenu(children: ([nil] + SensorState.allCases.map(Optional.some)).map { state in
-            UIAction(title: state?.title ?? "すべて", state: state == stateFilter ? .on : .off) { [weak self] _ in
-                self?.stateFilter = state
-                self?.resetSelection(reuseLegacy: true)
-            }
-        })
+        metricButton.menu = UIMenu(
+            children: availableMetrics.map { metric in
+                UIAction(title: displayMetric(for: metric).title, state: metric.id == selectedMetric.id ? .on : .off) {
+                    [weak self] _ in
+                    self?.metricID = metric.id
+                    self?.resetSelection(reuseLegacy: true)
+                }
+            })
+        stateButton.menu = UIMenu(
+            children: ([nil] + SensorState.allCases.map(Optional.some)).map { state in
+                UIAction(title: state?.title ?? "すべて", state: state == stateFilter ? .on : .off) { [weak self] _ in
+                    self?.stateFilter = state
+                    self?.resetSelection(reuseLegacy: true)
+                }
+            })
         HistoryUI.setTitle(stateFilter?.title ?? "すべて", for: stateButton)
         stateButton.accessibilityValue = stateFilter?.title ?? "すべて"
         HistoryUI.setTitle(startDate.map(HistoryDate.pickerLabel) ?? "指定なし", for: startButton)
@@ -444,8 +453,10 @@ final class HistoryViewController: UIViewController {
         if case .refresh = operation, loadTask != nil { return }
         if isDemo {
             let demo = DemoData.sessionDashboard
-            showLocal(HistoryLegacySnapshot(samples: demo.history, latestAt: demo.latest?.observedAt,
-                                            serverTime: demo.serverTime ?? .now, isPartial: false), page: 0)
+            showLocal(
+                HistoryLegacySnapshot(
+                    samples: demo.history, latestAt: demo.latest?.observedAt,
+                    serverTime: demo.serverTime ?? .now, isPartial: false), page: 0)
             refreshControl.endRefreshing()
             return
         }
@@ -501,12 +512,12 @@ final class HistoryViewController: UIViewController {
             legacySources.insert(source)
             do {
                 try await loadLegacy(source: source, selection: selection, id: id)
-            } catch where accepts(id) {
+            } catch  where accepts(id) {
                 failedOperation = operation
             } catch {
                 return
             }
-        } catch where accepts(id) {
+        } catch  where accepts(id) {
             failedOperation = operation
         } catch {
             return
@@ -538,8 +549,9 @@ final class HistoryViewController: UIViewController {
 
     private func showLocal(_ snapshot: HistoryLegacySnapshot, page: Int) {
         legacyHistory = snapshot
-        display = HistoryDisplay(local: snapshot, metric: selectedMetric, demo: isDemo, selection: selection,
-                                 calibration: activeCalibration, page: page)
+        display = HistoryDisplay(
+            local: snapshot, metric: selectedMetric, demo: isDemo, selection: selection,
+            calibration: activeCalibration, page: page)
         latestKnown = snapshot.latestAt ?? latestKnown
         failedOperation = nil
         render()
@@ -560,7 +572,8 @@ final class HistoryViewController: UIViewController {
             if display?.isPartial == true {
                 text = "残りの履歴を取得できませんでした。取得できた記録のみ表示しています。"
             } else {
-                text = display == nil
+                text =
+                    display == nil
                     ? "データを取得できませんでした。通信環境やサーバーをご確認ください。"
                     : "データを取得できませんでした。前回取得したデータを表示しています。"
             }
@@ -620,14 +633,17 @@ final class HistoryViewController: UIViewController {
 
         HistoryUI.clear(recordTable)
         if display.records.isEmpty {
-            recordTable.addArrangedSubview(HistoryUI.label(
-                "該当する記録がありません。", style: .footnote, color: AppTheme.secondaryText
-            ))
+            recordTable.addArrangedSubview(
+                HistoryUI.label(
+                    "該当する記録がありません。", style: .footnote, color: AppTheme.secondaryText
+                ))
         } else {
             if !expanded { recordTable.addArrangedSubview(HistoryUI.tableHeader(unit: metric.unit)) }
             for (index, record) in display.records.enumerated() {
-                recordTable.addArrangedSubview(HistoryUI.record(record, metric: metric, alternate: index.isMultiple(of: 2),
-                                                               expanded: expanded))
+                recordTable.addArrangedSubview(
+                    HistoryUI.record(
+                        record, metric: metric, alternate: index.isMultiple(of: 2),
+                        expanded: expanded))
             }
             recordTable.addArrangedSubview(HistoryUI.rule())
         }
@@ -646,17 +662,19 @@ final class HistoryViewController: UIViewController {
         HistoryUI.setTitle(String(display.page + 1), for: pagesButton)
         pagesButton.accessibilityValue = "\(display.pages)ページ中\(display.page + 1)ページ目"
         let range = display.page * HistoryDisplay.pageSize
-        recordCount.text = loadingPage
+        recordCount.text =
+            loadingPage
             ? "記録を読み込んでいます…"
             : "\(range + 1)–\(range + display.records.count) / \(display.filtered)件"
         let current = min(display.page, display.pages - 1)
         let nearby = max(0, current - 2)...min(display.pages - 1, current + 2)
         let choices = Set([0, display.pages - 1] + Array(nearby))
-        pagesButton.menu = UIMenu(children: choices.sorted().map { page in
-            UIAction(title: "\(page + 1)ページ目", state: page == display.page ? .on : .off) { [weak self] _ in
-                self?.openPage(page)
-            }
-        })
+        pagesButton.menu = UIMenu(
+            children: choices.sorted().map { page in
+                UIAction(title: "\(page + 1)ページ目", state: page == display.page ? .on : .off) { [weak self] _ in
+                    self?.openPage(page)
+                }
+            })
     }
 
     private func scrollToRecords() {

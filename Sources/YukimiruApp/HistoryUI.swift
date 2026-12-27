@@ -141,8 +141,9 @@ enum HistoryUI {
     }
 
     private static func tableRow(date: UILabel, value: UILabel, status: UIView, alternate: Bool, expanded: Bool) -> UIView {
-        let columns = stack([date, value, status], axis: expanded ? .vertical : .horizontal,
-                            alignment: expanded ? .fill : .top, spacing: 8)
+        let columns = stack(
+            [date, value, status], axis: expanded ? .vertical : .horizontal,
+            alignment: expanded ? .fill : .top, spacing: 8)
         columns.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: 6, bottom: 10, trailing: 6)
         columns.isLayoutMarginsRelativeArrangement = true
         if !expanded {
@@ -176,13 +177,17 @@ final class HistoryDatePickerController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = AppTheme.surface
-        navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in
-            self?.dismiss(animated: true)
-        })
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "決定", primaryAction: UIAction { [weak self] _ in
-            guard let self else { return }
-            finish(HistoryDate.calendar.startOfDay(for: picker.date))
-        })
+        navigationItem.leftBarButtonItem = UIBarButtonItem(
+            systemItem: .cancel,
+            primaryAction: UIAction { [weak self] _ in
+                self?.dismiss(animated: true)
+            })
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            title: "決定",
+            primaryAction: UIAction { [weak self] _ in
+                guard let self else { return }
+                finish(HistoryDate.calendar.startOfDay(for: picker.date))
+            })
 
         picker.datePickerMode = .date
         picker.preferredDatePickerStyle = .inline

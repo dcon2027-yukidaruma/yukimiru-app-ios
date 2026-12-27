@@ -38,8 +38,9 @@ public enum HistoryDate {
 
     fileprivate static func serverTime(from response: HTTPURLResponse) -> Date? {
         if let value = response.value(forHTTPHeaderField: "X-Server-Time"),
-           let date = (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(value))
-                ?? (try? Date.ISO8601FormatStyle().parse(value)) {
+            let date = (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(value))
+                ?? (try? Date.ISO8601FormatStyle().parse(value))
+        {
             return date
         }
         return response.value(forHTTPHeaderField: "Date").flatMap { httpFormatter.date(from: $0) }
@@ -222,17 +223,19 @@ private struct HistoryViewResponse: Decodable {
     }
 
     func validBuckets(_ buckets: [HistoryBucket]) -> Bool {
-        buckets.count <= 256 && buckets.allSatisfy { bucket in
-            guard bucket.start >= 0, bucket.count >= 0, (0...bucket.count).contains(bucket.valid),
-                  bucket.points.count <= 4 else { return false }
+        buckets.count <= 256
+            && buckets.allSatisfy { bucket in
+                guard bucket.start >= 0, bucket.count >= 0, (0...bucket.count).contains(bucket.valid),
+                    bucket.points.count <= 4
+                else { return false }
 
-            var remaining = bucket.count
-            for (state, count) in bucket.states {
-                guard SensorState(rawValue: state) != nil, (0...remaining).contains(count) else { return false }
-                remaining -= count
+                var remaining = bucket.count
+                for (state, count) in bucket.states {
+                    guard SensorState(rawValue: state) != nil, (0...remaining).contains(count) else { return false }
+                    remaining -= count
+                }
+                return remaining == 0
             }
-            return remaining == 0
-        }
     }
 }
 
@@ -263,15 +266,16 @@ extension YukimiruAPI {
 
         if response.unchanged == true, let previous {
             guard response.revision == previous.revision else { throw YukimiruAPIError.invalidData }
-            return previous.updatingFreshness(from: HistoryViewCheck(
-                revision: response.revision, serverTime: response.serverTime, latestAt: previous.latestAt
-            ))
+            return previous.updatingFreshness(
+                from: HistoryViewCheck(
+                    revision: response.revision, serverTime: response.serverTime, latestAt: previous.latestAt
+                ))
         }
 
         guard let reset = response.reset, reset || previous != nil,
-              let step = response.step, step > 0,
-              let buckets = response.buckets, response.validBuckets(buckets),
-              let records = response.records, records.count <= 25, response.page == 0
+            let step = response.step, step > 0,
+            let buckets = response.buckets, response.validBuckets(buckets),
+            let records = response.records, records.count <= 25, response.page == 0
         else { throw YukimiruAPIError.invalidData }
 
         var bucketsByStart: [Int64: HistoryBucket] = [:]
@@ -314,15 +318,16 @@ extension YukimiruAPI {
         snapshot: HistoryViewSnapshot
     ) async throws -> HistoryViewPage {
         guard selection.isValid, page >= 0 else { throw YukimiruAPIError.invalidRequest }
-        var query = queryItems(for: source) + selection.queryItems + [
-            URLQueryItem(name: "mode", value: "page"),
-            URLQueryItem(name: "page", value: String(page)),
-            URLQueryItem(name: "snapshot", value: snapshot.revision),
-        ]
+        var query =
+            queryItems(for: source) + selection.queryItems + [
+                URLQueryItem(name: "mode", value: "page"),
+                URLQueryItem(name: "page", value: String(page)),
+                URLQueryItem(name: "snapshot", value: snapshot.revision),
+            ]
         if let anchor = snapshot.anchor { query.append(URLQueryItem(name: "anchor", value: anchor)) }
         let response: HistoryViewResponse = try await get("/api/v1/history/view", query: query)
         guard UInt64(response.revision) != nil, let records = response.records,
-              records.count <= 25, response.page == page
+            records.count <= 25, response.page == page
         else { throw YukimiruAPIError.invalidData }
         return HistoryViewPage(
             revision: response.revision, serverTime: response.serverTime,
@@ -369,8 +374,8 @@ extension YukimiruAPI {
             } catch YukimiruAPIError.httpStatus(404) where cursor == nil {
                 let result: Dashboard = try await get("/api/v1/dashboard", query: queryItems(for: source))
                 guard result.source == source, result.deviceID == deviceID,
-                      result.latest.map({ $0.source == source && $0.deviceID == deviceID }) ?? true,
-                      result.history.allSatisfy({ $0.source == source && $0.deviceID == deviceID })
+                    result.latest.map({ $0.source == source && $0.deviceID == deviceID }) ?? true,
+                    result.history.allSatisfy({ $0.source == source && $0.deviceID == deviceID })
                 else { throw YukimiruAPIError.invalidData }
                 return HistoryLegacySnapshot(
                     samples: result.history, latestAt: result.latest?.observedAt,
@@ -378,7 +383,7 @@ extension YukimiruAPI {
                 )
             }
             guard page.samples.allSatisfy({ $0.source == source && $0.deviceID == deviceID }),
-                  page.latest.map({ $0.source == source && $0.deviceID == deviceID }) ?? true
+                page.latest.map({ $0.source == source && $0.deviceID == deviceID }) ?? true
             else { throw YukimiruAPIError.invalidData }
             if cursor == nil {
                 latestAt = page.latest?.observedAt
@@ -391,9 +396,10 @@ extension YukimiruAPI {
                 }
             }
             if cursor == nil, page.next != nil, let onFirstPage {
-                await onFirstPage(HistoryLegacySnapshot(
-                    samples: samples, latestAt: latestAt, serverTime: serverTime, isPartial: true
-                ))
+                await onFirstPage(
+                    HistoryLegacySnapshot(
+                        samples: samples, latestAt: latestAt, serverTime: serverTime, isPartial: true
+                    ))
             }
             cursor = page.next
         } while cursor != nil

@@ -30,14 +30,16 @@ public struct SensorMetric: Hashable, Identifiable, Sendable {
 
     public func value(in sample: Sample?) -> Double? {
         guard let reading = sample?.readings[sensorID],
-              reading.status == "ok" || reading.status == "uncalibrated",
-              let values = reading.values else { return nil }
+            reading.status == "ok" || reading.status == "uncalibrated",
+            let values = reading.values
+        else { return nil }
 
         let json = key.split(separator: ".").reduce(Optional(JSONValue.object(values))) { value, key in
             value?[String(key)]
         }
         guard let value = json?.number, range.contains(value),
-              digits > 0 || value.rounded(.towardZero) == value else { return nil }
+            digits > 0 || value.rounded(.towardZero) == value
+        else { return nil }
         return value
     }
 
@@ -80,8 +82,9 @@ public struct SensorDefinition: Identifiable, Sendable {
         self.model = model
         self.note = note
         self.metrics = metrics.map { metric in
-            SensorMetric(sensorID: id, sensorName: name, key: metric.key, label: metric.label,
-                         unit: metric.unit, digits: metric.digits, range: metric.range)
+            SensorMetric(
+                sensorID: id, sensorName: name, key: metric.key, label: metric.label,
+                unit: metric.unit, digits: metric.digits, range: metric.range)
         }
     }
 }
@@ -99,8 +102,9 @@ public enum SensorCatalog {
         metrics: [("distance_cm", "距離", "cm", 2, 2...400)]
     )
 
-    static let roofDistance = SensorMetric(sensorID: "hc_sr04", sensorName: "超音波距離", key: "distance_cm",
-                                         label: "超音波距離", unit: "cm", digits: 2, range: 2...400)
+    static let roofDistance = SensorMetric(
+        sensorID: "hc_sr04", sensorName: "超音波距離", key: "distance_cm",
+        label: "超音波距離", unit: "cm", digits: 2, range: 2...400)
     public static let highlights = am2302.metrics + [roofDistance]
 
     private static let standardSensors = definitions(demo: false)
@@ -116,8 +120,9 @@ public enum SensorCatalog {
 
     public static func sensorState(_ dashboard: Dashboard?, sensorID: String, demo: Bool = false) -> SensorState {
         guard let dashboard, let sample = dashboard.latest, sample.readings[sensorID] != nil,
-              let sensor = sensors(for: dashboard.source, demo: demo).first(where: { $0.id == sensorID }),
-              let reported = dashboard.sensorStates[sensorID] else { return .missing }
+            let sensor = sensors(for: dashboard.source, demo: demo).first(where: { $0.id == sensorID }),
+            let reported = dashboard.sensorStates[sensorID]
+        else { return .missing }
 
         if reported.showsValue && !sensor.metrics.contains(where: { $0.value(in: sample) != nil }) {
             return .missing
@@ -150,25 +155,33 @@ public enum SensorCatalog {
     private static func definitions(demo: Bool) -> [SensorDefinition] {
         let countRange = LoadCellCalibration.countsRange
         let metricCountRange = Double(countRange.lowerBound)...Double(countRange.upperBound)
-        return [am2302, SensorDefinition(id: "ds18b20", name: "防水温度", model: "DS18B20",
-                                  metrics: [("temperature_c", "温度", "℃", 1, -55...125)]), hcSR04]
+        return [
+            am2302,
+            SensorDefinition(
+                id: "ds18b20", name: "防水温度", model: "DS18B20",
+                metrics: [("temperature_c", "温度", "℃", 1, -55...125)]), hcSR04,
+        ]
             + LoadCellID.allCases.map { loadCell in
                 SensorDefinition(
                     id: loadCell.rawValue,
                     name: loadCell.title,
                     model: "HX711",
                     note: demo ? nil : "未校正の生データ（counts）です。",
-                    metrics: demo ? [("load_kg", "荷重", "kg", 2, 0...loadCell.capacity)] :
-                        [("counts", "生データ", "counts", 0, metricCountRange)]
+                    metrics: demo
+                        ? [("load_kg", "荷重", "kg", 2, 0...loadCell.capacity)] : [("counts", "生データ", "counts", 0, metricCountRange)]
                 )
             }
             + [
-                SensorDefinition(id: "uart", name: "水中超音波距離", model: "SEN0598", note: distanceNote,
-                                 metrics: [("distance_mm", "距離", "mm", 0, 20...3000)]),
-                SensorDefinition(id: "ads1115", name: "曲げ・反射センサー", model: "ADS1115", note: "電圧の生データです。",
-                                 metrics: [("bend_1.volts", "曲げ1", "V", 3, -4.096...4.096),
-                                           ("bend_2.volts", "曲げ2", "V", 3, -4.096...4.096),
-                                           ("rpr_220.volts", "反射", "V", 3, -4.096...4.096)])
+                SensorDefinition(
+                    id: "uart", name: "水中超音波距離", model: "SEN0598", note: distanceNote,
+                    metrics: [("distance_mm", "距離", "mm", 0, 20...3000)]),
+                SensorDefinition(
+                    id: "ads1115", name: "曲げ・反射センサー", model: "ADS1115", note: "電圧の生データです。",
+                    metrics: [
+                        ("bend_1.volts", "曲げ1", "V", 3, -4.096...4.096),
+                        ("bend_2.volts", "曲げ2", "V", 3, -4.096...4.096),
+                        ("rpr_220.volts", "反射", "V", 3, -4.096...4.096),
+                    ]),
             ]
     }
 }

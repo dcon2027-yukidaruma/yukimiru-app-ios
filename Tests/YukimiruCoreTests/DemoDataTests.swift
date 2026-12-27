@@ -20,8 +20,8 @@ final class DemoDataTests: XCTestCase {
         XCTAssertEqual(latest.observedAt, now)
 
         guard case let .number(firstDistance) = first.readings["hc_sr04"]?.values?["distance_cm"],
-              case let .number(latestDistance) = latest.readings["hc_sr04"]?.values?["distance_cm"],
-              case let .number(load) = latest.readings["hx711_10kg"]?.values?["load_kg"]
+            case let .number(latestDistance) = latest.readings["hc_sr04"]?.values?["distance_cm"],
+            case let .number(load) = latest.readings["hx711_10kg"]?.values?["load_kg"]
         else { return XCTFail("Sample dashboard is missing calibrated readings") }
         XCTAssertEqual(DemoData.roofReferenceDistanceCM - firstDistance, 24)
         XCTAssertEqual(DemoData.roofReferenceDistanceCM - latestDistance, 48)
