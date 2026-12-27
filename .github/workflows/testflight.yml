@@ -1,0 +1,76 @@
+name: TestFlight
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+concurrency:
+  group: testflight-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify released commit
+    runs-on: macos-latest
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      marketing_version: ${{ steps.release.outputs.marketing_version }}
+      build_number: ${{ steps.release.outputs.build_number }}
+    steps:
+      - name: Check out published release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify signature, release tag and CI
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: bash scripts/verify-testflight-release.sh
+
+  distribute:
+    name: Distribute to TestFlight
+    needs: verify
+    runs-on: macos-latest
+    timeout-minutes: 60
+    environment: testflight
+    permissions:
+      contents: read
+    steps:
+      - name: Check out verified release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify the installed iOS SDK
+        shell: bash
+        run: |
+          xcodebuild -version
+          sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
+          if [[ ! $sdk_version =~ ^[0-9]+(\.[0-9]+)*$ ]] || (( ${sdk_version%%.*} < 26 )); then
+            echo "::error::App Store Connect requires iOS SDK 26 or newer."
+            exit 1
+          fi
+      - name: Archive, upload and assign the internal group
+        shell: bash
+        env:
+          MARKETING_VERSION: ${{ needs.verify.outputs.marketing_version }}
+          BUILD_NUMBER: ${{ needs.verify.outputs.build_number }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          IOS_DISTRIBUTION_P12: ${{ secrets.IOS_DISTRIBUTION_P12 }}
+          IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+          IOS_APP_STORE_PROFILE: ${{ secrets.IOS_APP_STORE_PROFILE }}
+          YUKIMIRU_TESTFLIGHT_TEAM_ID: ${{ vars.YUKIMIRU_TESTFLIGHT_TEAM_ID }}
+          YUKIMIRU_TESTFLIGHT_GROUP_ID: ${{ vars.YUKIMIRU_TESTFLIGHT_GROUP_ID }}
+        run: |
+          bash scripts/publish-testflight-ci.sh "$MARKETING_VERSION" "$BUILD_NUMBER"
+          printf 'TestFlight internal build: **%s (%s)**\n' "$MARKETING_VERSION" "$BUILD_NUMBER" >> "$GITHUB_STEP_SUMMARY"

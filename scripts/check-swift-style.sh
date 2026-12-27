@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
-paths=(Package.swift Sources Tests)
+paths=(Package.swift Sources Tests scripts)
 
 lint() {
     xcrun swift-format lint --configuration .swift-format --strict --parallel --recursive "${paths[@]}"
@@ -13,8 +13,10 @@ check_format() (
     formatted="$(mktemp -d)"
     trap 'rm -rf -- "$formatted"' EXIT
     cp -R "${paths[@]}" "$formatted"
-    xcrun swift-format format --configuration .swift-format --parallel --recursive --in-place \
-        "$formatted/Package.swift" "$formatted/Sources" "$formatted/Tests"
+    (
+        cd "$formatted"
+        xcrun swift-format format --configuration "$repo_root/.swift-format" --parallel --recursive --in-place "${paths[@]}"
+    )
 
     result=0
     for path in "${paths[@]}"; do
