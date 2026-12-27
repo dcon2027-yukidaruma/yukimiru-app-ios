@@ -5,5 +5,8 @@ build/
 *.xcarchive/
 *.ipa
 *.xcresult/
+*.p8
+*.p12
+*.mobileprovision
 xcuserdata/
 .swiftpm/

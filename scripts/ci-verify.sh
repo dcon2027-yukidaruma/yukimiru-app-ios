@@ -14,33 +14,10 @@ esac
 reports="$PWD/.build/ci/$suite"
 mkdir -p "$reports"
 run_dir="$(mktemp -d "$reports/run.XXXXXX")"
-xcodebuild -version
+xcodebuild -version | tee "$run_dir/xcode-version.txt"
 
 if [[ "$suite" == e2e ]]; then
-    destinations="$(xcodebuild -project Yukimiru.xcodeproj -scheme Yukimiru -showdestinations)"
-    simulator_id="$(python3 - "$destinations" <<'PY'
-import re
-import sys
-
-eligible = sys.argv[1].split("Ineligible destinations", 1)[0]
-simulators = re.findall(
-    r"platform:iOS Simulator,\s*(?:arch:[^,]+,\s*)?id:([0-9A-Fa-f-]{36}),\s*"
-    r"OS:([\d.]+),\s*name:(iPhone[^}]+)",
-    eligible,
-)
-if not simulators:
-    sys.exit("No eligible iPhone simulator for the Yukimiru scheme")
-device = max(
-    simulators,
-    key=lambda entry: (
-        tuple(map(int, entry[1].split("."))),
-        " Pro" in entry[2] and " Max" not in entry[2],
-        entry[2],
-    ),
-)
-print(device[0])
-PY
-)"
+    simulator_id="$(python3 scripts/ci-simulator.py "$run_dir")"
     result="$run_dir/Yukimiru.xcresult"
     xcodebuild -project Yukimiru.xcodeproj -scheme Yukimiru \
         -destination "platform=iOS Simulator,id=$simulator_id" -destination-timeout 120 \
