@@ -60,8 +60,8 @@ final class YukimiruTabBarController: UITabBarController {
         history.onSourceChanged = { [weak self] source, mode in self?.setSource(source, demoMode: mode) }
         dashboard.onShowDataSources = { [weak self] in
             guard let self else { return }
-            selectedIndex = Tab.settings.rawValue
             settings.showDataSources()
+            selectedIndex = Tab.settings.rawValue
         }
     }
 

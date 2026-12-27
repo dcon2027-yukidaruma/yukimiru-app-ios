@@ -6,11 +6,9 @@ final class SettingsViewController: UIViewController {
     private let scrollView = UIScrollView()
     private let refreshControl = UIRefreshControl()
     private let content = UIStackView()
-    private let attribution = UIStackView()
     private var roofForms: [RoofDepthSettingsForm] = []
     private var loadCellForms: [LoadCellSettingsForm] = []
     private var updateTask: Task<Void, Never>?
-    private var shouldShowDataSources = false
 
     init(api: YukimiruAPI, calibration: CalibrationStore) {
         self.api = api
@@ -78,18 +76,12 @@ final class SettingsViewController: UIViewController {
         }
         content.addArrangedSubview(load)
 
-        configureAttribution()
-        content.addArrangedSubview(attribution)
+        content.addArrangedSubview(Self.makeAttribution(showHeading: true))
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         startMeasuredUpdates()
-    }
-
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        scrollToDataSourcesIfNeeded()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -99,30 +91,22 @@ final class SettingsViewController: UIViewController {
     }
 
     func showDataSources() {
-        shouldShowDataSources = true
-        if viewIfLoaded?.window != nil { scrollToDataSourcesIfNeeded() }
+        guard let navigationController, navigationController.topViewController === self else { return }
+        let page = DataSourcesViewController(content: Self.makeAttribution(showHeading: false))
+        navigationController.pushViewController(page, animated: false)
     }
 
-    private func scrollToDataSourcesIfNeeded() {
-        guard shouldShowDataSources else { return }
-        shouldShowDataSources = false
-        view.layoutIfNeeded()
-        let top = attribution.convert(attribution.bounds, to: scrollView).minY - 16
-        let maximum = max(0, scrollView.contentSize.height - scrollView.bounds.height)
-        scrollView.setContentOffset(CGPoint(x: 0, y: min(maximum, max(0, top))), animated: !UIAccessibility.isReduceMotionEnabled)
-        UIAccessibility.post(notification: .layoutChanged, argument: attribution.arrangedSubviews.first)
-    }
-
-    private func configureAttribution() {
+    private static func makeAttribution(showHeading: Bool) -> UIStackView {
+        let attribution = UIStackView()
         attribution.axis = .vertical
         attribution.spacing = 16
-        attribution.addArrangedSubview(SettingsUI.heading("データの出典"))
-        addAttribution("実測", "Raspberry Piに接続したセンサーから取得した測定値です。")
-        addAttribution(
+        if showHeading { attribution.addArrangedSubview(SettingsUI.heading("データの出典")) }
+        attribution.addArrangedSubview(attributionGroup("実測", "Raspberry Piに接続したセンサーから取得した測定値です。"))
+        attribution.addArrangedSubview(attributionGroup(
             "デモ・再生",
             "校正済みの状態を想定したサンプルです。再生データを選ぶと、エミュレーターで生成したデータや再生した計測データを表示します。"
-        )
-        addAttribution(
+        ))
+        attribution.addArrangedSubview(attributionGroup(
             "降雪・除雪の見通し",
             "Open-Meteoの長岡市周辺の予報を実測・再生データで利用し、降雪量と気象条件による除雪候補に加工しています。",
             links: [
@@ -130,16 +114,17 @@ final class SettingsViewController: UIViewController {
                 ("気象データのライセンス（CC BY 4.0）", "https://creativecommons.org/licenses/by/4.0/"),
                 ("提供元データと利用条件", "https://open-meteo.com/en/license"),
             ]
-        )
-        addAttribution(
+        ))
+        attribution.addArrangedSubview(attributionGroup(
             "除雪候補の目安",
             "降雪後の日中の穏やかな時間帯を抽出します。サンプルデータでは架空の降雪・気象条件を使用します。荷重や現地の安全性は判定に含まれません。",
             links: [("新潟県の除雪作業時の注意事項", "https://www.pref.niigata.lg.jp/site/chiikiseisaku/191025zikoboushi.html")]
-        )
-        addAttribution("気象観測履歴", "未連携")
+        ))
+        attribution.addArrangedSubview(attributionGroup("気象観測履歴", "未連携"))
+        return attribution
     }
 
-    private func addAttribution(_ title: String, _ description: String, links: [(String, String)] = []) {
+    private static func attributionGroup(_ title: String, _ description: String, links: [(String, String)] = []) -> UIStackView {
         let group = UIStackView(arrangedSubviews: [
             SettingsUI.heading(title, size: .headline),
             SettingsUI.label(description, size: .subheadline, color: AppTheme.secondaryText),
@@ -153,7 +138,7 @@ final class SettingsViewController: UIViewController {
             link.accessibilityTraits = .link
             group.addArrangedSubview(link)
         }
-        attribution.addArrangedSubview(group)
+        return group
     }
 
     @objc private func startMeasuredUpdates() {
@@ -186,6 +171,45 @@ final class SettingsViewController: UIViewController {
         for form in loadCellForms {
             form.update(dashboard: dashboard, disconnected: disconnected)
         }
+    }
+}
+
+private final class DataSourcesViewController: UIViewController {
+    private let content: UIStackView
+
+    init(content: UIStackView) {
+        self.content = content
+        super.init(nibName: nil, bundle: nil)
+        title = "データの出典"
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = AppTheme.surface
+
+        let scroll = UIScrollView()
+        scroll.contentInsetAdjustmentBehavior = .never
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        content.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(scroll)
+        scroll.addSubview(content)
+
+        let safeArea = view.safeAreaLayoutGuide
+        let guide = scroll.contentLayoutGuide
+        NSLayoutConstraint.activate([
+            scroll.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
+            scroll.topAnchor.constraint(equalTo: safeArea.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor),
+            content.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 16),
+            content.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -16),
+            content.topAnchor.constraint(equalTo: guide.topAnchor, constant: 20),
+            content.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -24),
+            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -32)
+        ])
     }
 }
 
